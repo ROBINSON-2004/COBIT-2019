@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Iniciar sesión · AUDITPRO{% endblock %}
+{% block content %}
+<h1>Iniciar sesión</h1>
+<div class="auditpro-card">
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {{ form.as_div }}
+        <input type="hidden" name="next" value="{{ next }}">
+        <button type="submit" class="btn-primary">Ingresar</button>
+    </form>
+    <p><a href="{% url 'usuarios:password_reset' %}">¿Olvidó su contraseña?</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Inicio · AUDITPRO{% endblock %}
+{% block content %}
+<h1>Inicio</h1>
+{% if perfil %}
+<p>Bienvenido, {{ perfil }}.</p>
+{% else %}
+<p><strong>Perfil pendiente.</strong> <a href="{% url 'auditores:perfil' %}">Complete su perfil profesional</a> para continuar.</p>
+{% endif %}
+{% endblock %}
