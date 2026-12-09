@@ -1,0 +1,122 @@
+﻿# Registro de progreso — AUDITPRO
+
+## Estado global
+
+| Fase | Nombre | Estado | Fecha |
+| --- | --- | --- | --- |
+| 00 | Entorno reproducible, settings, `Usuario` y estructura base | **Completada y verificada** | 2026-12-09 |
+| 01 | Autenticación, recuperación segura y perfil de auditor | **Completada y verificada** | 2026-12-09 |
+| 02 | Instituciones y tipos de auditoría | Pendiente | — |
+| 03 | Catálogo COBIT 2019 e importación | Pendiente | — |
+| 04 | Auditorías y selección de objetivos | Pendiente | — |
+| 05 | Criterios, evaluaciones, respuestas y evidencias | Pendiente | — |
+| 06 | Hallazgos y recomendaciones | Pendiente | — |
+| 07 | Dashboard institucional | Pendiente | — |
+| 08 | Informes PDF y versionado | Pendiente | — |
+| 09 | Firma dibujada y firma electrónica verificable | Pendiente | — |
+| 10 | Seguridad, pruebas integrales, respaldo y restauración | Pendiente | — |
+| 11 | Documentación y entrega final | Pendiente | — |
+
+---
+
+## Fase 00 — Entorno reproducible y estructura base
+
+### Estado
+**Completada.** Todos los criterios de aceptación de la puerta de salida de Fase 00 fueron verificados con evidencia real en contenedores Linux sobre Windows 11.
+
+### Archivos creados / modificados
+- **Infraestructura y entorno:** `Dockerfile`, `compose.yaml`, `requirements.txt` (versiones exactas fijadas: `Django==5.2.20`, `psycopg[binary]==3.2.13`, `pillow==11.3.0`, `reportlab==4.5.1`, `gunicorn==23.0.0`), `.env.example`, `.env` (desarrollo local, excluido en `.gitignore` y `.dockerignore`), `.gitignore`, `.dockerignore`.
+- **Proyecto Django:** `manage.py`, `config/__init__.py`, `config/urls.py` (con endpoint `/health/` y `/admin/`), `config/wsgi.py`, `config/asgi.py`, `config/settings/{__init__,base,dev,prod}.py`.
+- **Aplicaciones modulares (`apps/`):**
+  - `apps/usuarios/`: `apps.py`, `models.py` (`Usuario(AbstractUser)` con `actualizado_en`), `admin.py` (`UsuarioAdmin`), `forms.py`, `views.py`, `urls.py`, `tests.py`, `migrations/0001_initial.py`.
+  - Esqueletos modulares con `AppConfig`, `models`, `forms`, `views`, `urls`, `admin`, `migrations`, `tests`: `auditores`, `instituciones`, `cobit`, `auditorias`, `evaluaciones`, `evidencias`, `hallazgos`, `informes`, `firmas`, `historial`.
+- **Interfaz base y pruebas:** `templates/base.html`, `templates/registration/.gitkeep`, `static/css/auditpro.css`, `static/js/auditpro.js`, `static/img/.gitkeep`, `tests/__init__.py`, `tests/test_phase00_environment.py`.
+- **Documentación:** `README.md`, `docs/plan_implementacion.md`, `docs/arquitectura.md`, `docs/modelo_datos.md`, `docs/decisiones.md`, `docs/PROGRESO.md`.
+- **Archivos preservados intactos:** `AUDITPRO_ESPECIFICACION_MAESTRA.md`.
+
+### Comandos ejecutados y resultados reales
+
+| Comando | Resultado real |
+| --- | --- |
+| `docker --version` | `Docker version 29.6.2, build dfc4efb` (exit `0`) |
+| `docker compose version` | `Docker Compose version v5.3.1` (exit `0`) |
+| `docker compose config --quiet` | Válido sin errores (exit `0`) |
+| `docker compose up -d --build` / `docker compose up -d --build web` | Imágenes construidas y contenedores iniciados; `cobit2019-db-1` `Healthy`, `cobit2019-web-1` `Started` (exit `0`) |
+| `docker compose exec -T web id` | `uid=1000(auditpro) gid=1000(auditpro) groups=1000(auditpro)` (exit `0`) |
+| `docker compose exec -T web python manage.py makemigrations usuarios` | Creada `apps/usuarios/migrations/0001_initial.py` (`+ Create model Usuario`, exit `0`) |
+| `docker compose exec -T web python manage.py migrate` | 19 migraciones aplicadas (`contenttypes`, `auth`, `usuarios.0001_initial`, `admin`, `sessions` — todas `OK`, exit `0`) |
+| `docker compose exec -T web python manage.py makemigrations --check --dry-run` | `No changes detected` (exit `0`) |
+| `docker compose exec -T web python manage.py check` | `System check identified no issues (0 silenced).` (exit `0`) |
+| `docker compose exec -T -e DJANGO_SETTINGS_MODULE=config.settings.prod -e DJANGO_ALLOWED_HOSTS=auditpro.example.invalid web python manage.py check --deploy` | `System check identified no issues (0 silenced).` (exit `0`) |
+| `docker compose exec -T web python manage.py test --verbosity=2` (ejecución 1) | 11 ok, 1 fallo (`test_almacenamiento_privado_sin_media_publica`: Django 5.2 normaliza `MEDIA_URL=""` a `"/"`) |
+| `docker compose exec -T web python manage.py test --verbosity=2` (ejecución 2 tras corrección) | **12 de 12 pruebas en verde (`Ran 12 tests in 0.583s — OK`, exit `0`)** sobre PostgreSQL `test_auditpro` |
+| `docker compose ps` | `cobit2019-db-1` (`Up ... (healthy)`, solo `5432/tcp` interno) y `cobit2019-web-1` (`Up ... (healthy)`, `127.0.0.1:8000->8000/tcp`) |
+| `Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8000/health/` | HTTP `200`, `{"status": "ok", "database": "ok"}` |
+| `docker compose logs --tail=30 web` | Servidor Django `5.2.20` activo con `config.settings.dev`, `0 issues`, respuestas `GET /health/ 200` sin errores |
+
+### Errores encontrados y correcciones aplicadas
+1. **Primer arranque de `web` antes de generar migración inicial:** `runserver` reportó `ValueError: Dependency on app with no migrations: usuarios`. Se generó `apps/usuarios/migrations/0001_initial.py`, se aplicó `migrate` y se recompiló `web` con las dependencias fijadas; ambos contenedores alcanzaron estado `healthy`.
+2. **Normalización de `MEDIA_URL` en Django 5.2:** la prueba inicial verificaba `settings.MEDIA_URL == ""`, pero Django 5.2 aplica `add_script_prefix()` devolviendo `"/"`. Se corrigió la prueba para comprobar que `MEDIA_ROOT == ""`, que `PRIVATE_STORAGE_ROOT` sea distinto y escribible por el usuario no root `auditpro`, y que una petición HTTP a `/media/archivo_privado.pdf` retorne `404`.
+
+### Riesgos y pendientes
+- El workspace todavía no es un repositorio Git inicializado (`git status` indicó que no existe `.git`); si se desea control de versiones, conviene ejecutar `git init` verificando que `.env` esté ignorado por `.gitignore`.
+- La cuenta inicial del auditor operativo (`createsuperuser` o provisión controlada) y las restricciones de acceso anónimo (RF-01 a RF-05, RF-12 a RF-16) corresponden a la **Fase 01**.
+- Decisiones de negocio pendientes registradas en `docs/decisiones.md` (`PEND-01` a `PEND-06`); en particular, `PEND-01` (canal de recuperación de cuenta: SMTP institucional vs. procedimiento administrativo documentado) impacta la **Fase 01**.
+
+
+---
+
+## Fase 01 — Autenticación, recuperación segura y perfil de auditor
+
+### Estado
+**Completada** (2026-12-09). Requisitos cubiertos: RF-01 a RF-05, RF-12, RF-13, RF-14, RF-16 y base de RNF-01/RNF-06/RNF-07/RNF-10.
+
+### Alcance implementado
+- **Acceso anónimo restringido por defecto:** `LoginRequiredMiddleware` (Django 5.2); solo `/login/`, `/recuperar/...` y `/health/` usan `@login_not_required`.
+- **Login / logout / cambio de contraseña** con vistas de Django. Logout solo por POST; error de login genérico; CSRF activo; no existe registro público.
+- **Recuperación de cuenta (PEND-01):** enlace temporal por correo (`PASSWORD_RESET_TIMEOUT`=3600 s) con respuesta idéntica exista o no el correo. SMTP configurable por variables de entorno; en desarrollo el correo se imprime en consola (`docker compose logs web`).
+  - *Procedimiento administrativo alternativo (si no hay SMTP):* `docker compose exec web python manage.py changepassword <usuario>`.
+- **`historial.Historial`** append-only (guardado, `update` y `delete` bloqueados desde la aplicación) y servicio `registrar_historial` con depuración de secretos. Se registran login, login fallido (sin usuario ni contraseña), logout, cambio y recuperación de contraseña, creación/edición del perfil.
+- **`auditores.Auditor`:** perfil único garantizado en SQL (`unico` + `UniqueConstraint`/`CheckConstraint`) y validado en formulario. Foto opcional en almacenamiento privado (nombre UUID, PNG/JPEG, contenido verificado con Pillow, límite `AUDITPRO_MAX_IMAGE_SIZE_MB`), servida solo por `/perfil/foto/` autenticada.
+- **Comando `provisionar_auditor`:** crea la cuenta operativa; la contraseña se lee de `AUDITPRO_ADMIN_PASSWORD` o se pide por teclado (nunca por argumento) y se valida con los validadores de Django.
+
+### Archivos creados/modificados
+`config/settings/base.py`, `config/urls.py`, `compose.yaml`, `.env.example`; `apps/usuarios/{apps,views,urls,signals}.py`, `apps/usuarios/management/commands/provisionar_auditor.py`; `apps/historial/{models,services,admin}.py` + `migrations/0001_initial.py`; `apps/auditores/{models,storage,forms,views,urls,admin}.py` + `migrations/0001_initial.py`; `templates/{base,inicio}.html`, `templates/auditores/perfil.html`, `templates/registration/*` (login, cambio y recuperación de contraseña, correo); `static/css/auditpro.css`; `tests/test_phase01_auth.py`; `tests/test_phase00_environment.py` (ajuste).
+
+### Comandos y resultados reales
+| Comando | Resultado |
+| --- | --- |
+| `makemigrations historial auditores` | Creadas `auditores/0001_initial` y `historial/0001_initial` |
+| `migrate` | `auditores.0001_initial... OK`, `historial.0001_initial... OK` |
+| `test` (1.ª ejecución) | 40 pruebas, 2 fallos |
+| `test` (tras corrección) | **`Ran 40 tests in 5.267s — OK`** (12 de Fase 00 + 28 de Fase 01) |
+| `makemigrations --check --dry-run` | `No changes detected` |
+| `check` / `check --deploy` (prod) | `no issues (0 silenced)` en ambos |
+| `curl` anónimo a `/`, `/perfil/`, `/admin/` | `302` → `/login/` (admin → `/admin/login/`) |
+| `curl` a `/login/` y `/health/` | `200` |
+
+### Errores encontrados y corrección
+Dos pruebas asumían que una ruta inexistente devolvería `302` para anónimos (`/media/...` y `/registro/`). El middleware solo actúa sobre rutas resueltas; las inexistentes devuelven `404`, lo cual es correcto y no expone nada. Se corrigieron las **expectativas de las pruebas**, no el comportamiento de la aplicación.
+
+### Riesgos, limitaciones y pendientes
+- **Sin SMTP real probado:** la entrega del correo se verificó con el backend de pruebas (`locmem`) y consola; falta configurar y probar un SMTP institucional (PEND-01 sigue abierto como decisión de negocio).
+- **Sin limitación de intentos de login** (no exigida en la especificación); se recomienda evaluarla en la Fase 10.
+- **Cuenta de admin técnica:** `provisionar_auditor` no concede `is_staff`/`is_superuser`; cualquier cuenta administrativa adicional requiere aprobación (regla 11).
+- **Bootstrap 5:** aún no se incorpora (se usa CSS propio); queda para el rediseño de la interfaz en fases posteriores.
+- **Firma dibujada (RF-15):** el campo `firma_dibujada` existe, pero el lienzo se implementa en la Fase 09 según el CU-09.
+- Provisión inicial real del auditor pendiente de ejecutar por el usuario (ver README).
+
+---
+
+## Control de versiones (Git / GitHub)
+
+### Estado inicial inspeccionado (2026-12-09)
+- Existía un repositorio local sin commits (rama `master`, con archivos parcialmente en el índice) y **sin remoto**. Se vació el índice (`git reset`, sin tocar archivos) para organizar los commits.
+- Remoto: `https://github.com/ROBINSON-2004/COBIT-2019.git`. Sin credenciales, `git ls-remote` respondió `Repository not found` y la API pública respondió `404`: el repositorio es privado o aún no existe. Ver el resultado de la publicación más abajo.
+- `.env` está ignorado; la búsqueda de claves privadas y de la clave de desarrollo en los archivos a versionar no arrojó coincidencias.
+
+### Acciones
+- Rama `master` renombrada a `main` (estable); `develop` creada desde `main` (desarrollo).
+- `.gitignore` ampliado: claves y certificados (`*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.crt`…), bases de datos y respaldos (`*.sqlite3`, `*.sql`, `*.dump`, `*.bak`, `*.tar*`, `*.zip`), `private_storage/` y carpetas raíz de evidencias, informes y firmas (ancladas con `/` para no afectar `apps/evidencias`).
+- Identidad de autor configurada solo en este repositorio: `ROBINSON-2004` con el correo `noreply` de GitHub (ID público 220284001).
+- Pruebas previas al commit: `Ran 40 tests in 5.221s — OK`.
