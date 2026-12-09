@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Evaluación {{ objetivo_auditoria.codigo_snapshot }} · {{ auditoria.codigo }} · AUDITPRO{% endblock %}
+{% block content %}
+<p>
+    <a href="{% url 'auditorias:detalle' auditoria.pk %}">&larr; Volver a {{ auditoria.codigo }}</a> |
+    <a href="{% url 'evaluaciones:resultados' auditoria.pk %}">Ver resultados de auditoría</a>
+</p>
+<h1>Evaluación — {{ objetivo_auditoria.codigo_snapshot }} ({{ auditoria.codigo }})</h1>
+<p><strong>{{ objetivo_auditoria.nombre_snapshot }}</strong></p>
+
+<div class="auditpro-card">
+    <dl>
+        <dt>Estado de evaluación</dt><dd><strong>{{ evaluacion.get_estado_display }}</strong></dd>
+        <dt>Cumplimiento (metodología {{ metricas.metodologia_version }})</dt><dd><strong>{{ metricas.porcentaje_texto }}</strong></dd>
+        <dt>Avance</dt><dd>{{ metricas.respondidas }} de {{ metricas.total }} respondidas ({{ metricas.avance_porcentaje }}%) — Pendientes: {{ metricas.pendiente }}</dd>
+        <dt>Desglose</dt><dd>Cumple: {{ metricas.cumple }} | Parcial: {{ metricas.parcial }} | No cumple: {{ metricas.no_cumple }} | No aplica: {{ metricas.no_aplica }} | Pendiente: {{ metricas.pendiente }}</dd>
+    </dl>
+    {% if evaluacion.es_editable %}
+        <form method="post" action="{% url 'evaluaciones:finalizar' evaluacion.pk %}" class="auditpro-inline-form">
+            {% csrf_token %}
+            <button type="submit" class="btn-primary">Finalizar evaluación</button>
+        </form>
+    {% elif evaluacion.estado == "FINAL" and auditoria.es_editable %}
+        <form method="post" action="{% url 'evaluaciones:reabrir' evaluacion.pk %}">
+            {% csrf_token %}
+            <label for="motivo-reabrir">Motivo para reabrir a borrador:</label>
+            <input type="text" id="motivo-reabrir" name="motivo" required placeholder="Indique el motivo">
+            <button type="submit" class="btn-primary">Reabrir a borrador</button>
+        </form>
+    {% endif %}
+</div>
+
+<h2>Criterios de evaluación</h2>
+{% if respuestas %}
+<table class="auditpro-tabla">
+    <thead>
+        <tr>
+            <th>#</th>
+            <th>Criterio (snapshot)</th>
+            <th>Origen / Obligatorio</th>
+            <th>Respuesta y justificación</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for r in respuestas %}
+        <tr>
+            <td>{{ r.criterio_auditoria.orden }}</td>
+            <td>
+                <strong>{{ r.criterio_auditoria.pregunta_snapshot }}</strong>
+                {% if r.criterio_auditoria.descripcion_snapshot %}<br><small>{{ r.criterio_auditoria.descripcion_snapshot }}</small>{% endif %}
+            </td>
+            <td>
+                {{ r.criterio_auditoria.get_origen_display }}<br>
+                {% if r.criterio_auditoria.obligatorio %}<strong>Obligatorio</strong>{% else %}Opcional{% endif %}
+            </td>
+            <td>
+                {% if evaluacion.es_editable %}
+                <form method="post" action="{% url 'evaluaciones:responder' evaluacion.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="criterio_auditoria_id" value="{{ r.criterio_auditoria.pk }}">
+                    <select name="estado" aria-label="Estado de cumplimiento">
+                        {% for valor, etiqueta in estados_respuesta %}
+                            <option value="{{ valor }}" {% if r.estado == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                        {% endfor %}
+                    </select>
+                    <input type="text" name="comentario" value="{{ r.comentario }}" placeholder="Justificación (obligatoria para Parcial, No cumple o No aplica)">
+                    <button type="submit" class="btn-primary">Guardar</button>
+                </form>
+                {% else %}
+                    <strong>{{ r.get_estado_display }}</strong>
+                    {% if r.comentario %}<br>{{ r.comentario }}{% endif %}
+                {% endif %}
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="auditpro-vacio">Este objetivo aún no tiene criterios asignados. Puede agregar criterios personalizados abajo.</p>
+{% endif %}
+
+{% if evaluacion.es_editable %}
+<h2>Agregar criterio personalizado</h2>
+<div class="auditpro-card">
+    <form method="post" action="{% url 'evaluaciones:agregar_criterio' evaluacion.pk %}">
+        {% csrf_token %}
+        {{ form_criterio.as_div }}
+        <button type="submit" class="btn-primary">Agregar criterio</button>
+    </form>
+</div>
+{% endif %}
+
+<h2>Observaciones generales del objetivo</h2>
+<div class="auditpro-card">
+    {% if evaluacion.es_editable %}
+    <form method="post" action="{% url 'evaluaciones:observaciones' evaluacion.pk %}">
+        {% csrf_token %}
+        {{ form_observaciones.as_div }}
+        <button type="submit" class="btn-primary">Guardar observaciones</button>
+    </form>
+    {% else %}
+        <p>{{ evaluacion.observaciones|default:"Sin observaciones registradas."|linebreaksbr }}</p>
+    {% endif %}
+</div>
+
+<h2>Evidencias vinculadas</h2>
+{% if auditoria.es_editable %}
+<p><a class="btn-primary" href="{% url 'evidencias:crear' auditoria.pk %}?evaluacion={{ evaluacion.pk }}">Adjuntar evidencia a esta evaluación</a></p>
+{% endif %}
+{% if evidencias %}
+<table class="auditpro-tabla">
+    <thead><tr><th>Nombre</th><th>Archivo original</th><th>Fecha</th><th>SHA-256</th><th>Acciones</th></tr></thead>
+    <tbody>
+    {% for ev in evidencias %}
+        <tr>
+            <td><a href="{% url 'evidencias:detalle' ev.pk %}">{{ ev.nombre }}</a></td>
+            <td>{{ ev.nombre_original }}</td>
+            <td>{{ ev.fecha_evidencia|date:"Y-m-d" }}</td>
+            <td><code>{{ ev.sha256|slice:":16" }}…</code></td>
+            <td><a href="{% url 'evidencias:descargar' ev.pk %}">Descargar</a></td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="auditpro-vacio">No hay evidencias vinculadas a esta evaluación.</p>
+{% endif %}
+{% endblock %}

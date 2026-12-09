@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ evidencia.nombre }} · Evidencia · AUDITPRO{% endblock %}
+{% block content %}
+<p>
+    <a href="{% url 'evidencias:lista' %}">&larr; Volver a evidencias</a> |
+    <a href="{% url 'auditorias:detalle' evidencia.auditoria.pk %}">Ir a {{ evidencia.auditoria.codigo }}</a>
+</p>
+<h1>{{ evidencia.nombre }}</h1>
+
+<div class="auditpro-card">
+    <dl>
+        <dt>Auditoría</dt><dd>{{ evidencia.auditoria.codigo }} — {{ evidencia.auditoria.institucion.nombre }}</dd>
+        <dt>Archivo original</dt><dd>{{ evidencia.nombre_original }}</dd>
+        <dt>Tipo MIME verificado</dt><dd>{{ evidencia.tipo_mime }}</dd>
+        <dt>Tamaño</dt><dd>{{ evidencia.tamano }} bytes</dd>
+        <dt>SHA-256</dt><dd><code>{{ evidencia.sha256 }}</code></dd>
+        <dt>Fecha de la evidencia</dt><dd>{{ evidencia.fecha_evidencia|date:"Y-m-d" }}</dd>
+        <dt>Descripción</dt><dd>{{ evidencia.descripcion|linebreaksbr }}</dd>
+    </dl>
+    <p><a class="btn-primary" href="{% url 'evidencias:descargar' evidencia.pk %}">Descargar archivo protegido</a></p>
+</div>
+
+<h2>Evaluaciones vinculadas</h2>
+<div class="auditpro-card">
+    {% if evidencia.auditoria.es_editable %}
+    <form method="post">
+        {% csrf_token %}
+        {{ form_vinculos.as_div }}
+        <button type="submit" class="btn-primary">Actualizar vínculos</button>
+    </form>
+    {% else %}
+        <ul>
+        {% for ev in evidencia.evaluaciones.all %}
+            <li><a href="{% url 'evaluaciones:detalle' ev.pk %}">{{ ev.objetivo_auditoria.codigo_snapshot }}</a></li>
+        {% empty %}
+            <li>Sin evaluaciones vinculadas.</li>
+        {% endfor %}
+        </ul>
+    {% endif %}
+</div>
+{% endblock %}

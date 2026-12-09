@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Adjuntar evidencia · {{ auditoria.codigo }} · AUDITPRO{% endblock %}
+{% block content %}
+<p><a href="{% url 'auditorias:detalle' auditoria.pk %}">&larr; Volver a {{ auditoria.codigo }}</a></p>
+<h1>Adjuntar evidencia — {{ auditoria.codigo }}</h1>
+<div class="auditpro-card">
+    <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        {{ form.as_div }}
+        <button type="submit" class="btn-primary">Guardar evidencia</button>
+        <a href="{% url 'auditorias:detalle' auditoria.pk %}">Cancelar</a>
+    </form>
+</div>
+{% endblock %}

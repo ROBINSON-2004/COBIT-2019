@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST
 
 from apps.auditores.models import Auditor
 from apps.cobit.models import DominioCOBIT, ObjetivoCOBIT
+from apps.evaluaciones.services import calcular_resultados_auditoria
 from apps.historial import services as historial
 from apps.historial.models import Historial
 from apps.instituciones.models import Institucion
@@ -169,12 +170,15 @@ def detalle(request, pk):
         Auditoria.objects.select_related("institucion", "auditor", "tipo"),
         pk=pk,
     )
-    objetivos_sel = auditoria.objetivos_seleccionados.select_related("objetivo__dominio").all()
+    objetivos_sel = auditoria.objetivos_seleccionados.select_related(
+        "objetivo__dominio", "evaluacion"
+    ).all()
     ids_objetivos = [str(o.pk) for o in objetivos_sel]
     registros_historial = Historial.objects.filter(
         Q(entidad="Auditoria", identificador=str(auditoria.pk))
         | Q(entidad="ObjetivoAuditoria", identificador__in=ids_objetivos)
     )[:25]
+    resultados = calcular_resultados_auditoria(auditoria)
 
     return render(
         request,
@@ -185,6 +189,7 @@ def detalle(request, pk):
             "objetivos_excluidos": [o for o in objetivos_sel if o.estado == ObjetivoAuditoria.Estado.EXCLUIDO],
             "transiciones": services.transiciones_permitidas(auditoria),
             "registros_historial": registros_historial,
+            "resultados": resultados,
         },
     )
 

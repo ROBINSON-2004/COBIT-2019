@@ -12,9 +12,11 @@
     {% if auditoria.es_editable %}
         <a class="btn-primary" href="{% url 'auditorias:editar' auditoria.pk %}">Editar auditoría</a>
         <a class="btn-primary" href="{% url 'auditorias:objetivos' auditoria.pk %}">Seleccionar objetivos COBIT ({{ objetivos_activos|length }})</a>
+        <a class="btn-primary" href="{% url 'evidencias:crear' auditoria.pk %}">Adjuntar evidencia</a>
     {% else %}
         <a href="{% url 'auditorias:objetivos' auditoria.pk %}">Ver objetivos seleccionados ({{ objetivos_activos|length }})</a>
     {% endif %}
+    <a href="{% url 'evaluaciones:resultados' auditoria.pk %}">Resultados de cumplimiento ({{ resultados.global.porcentaje_texto }})</a>
 </p>
 
 <div class="auditpro-card">
@@ -51,13 +53,19 @@
 <h2>Objetivos COBIT seleccionados (snapshots)</h2>
 {% if objetivos_activos %}
 <table class="auditpro-tabla">
-    <thead><tr><th>Código</th><th>Nombre (snapshot)</th><th>Descripción (snapshot)</th><th>Estado</th></tr></thead>
+    <thead><tr><th>Código</th><th>Nombre (snapshot)</th><th>Evaluación</th><th>Estado</th></tr></thead>
     <tbody>
     {% for sel in objetivos_activos %}
         <tr>
             <td><strong>{{ sel.codigo_snapshot }}</strong></td>
             <td>{{ sel.nombre_snapshot }}</td>
-            <td>{{ sel.descripcion_snapshot|default:"—" }}</td>
+            <td>
+                {% if sel.evaluacion %}
+                    <a href="{% url 'evaluaciones:detalle' sel.evaluacion.pk %}">Evaluar ({{ sel.evaluacion.get_estado_display }})</a>
+                {% else %}
+                    —
+                {% endif %}
+            </td>
             <td>{{ sel.get_estado_display }}</td>
         </tr>
     {% endfor %}

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Resultados · {{ auditoria.codigo }} · AUDITPRO{% endblock %}
+{% block content %}
+<p><a href="{% url 'auditorias:detalle' auditoria.pk %}">&larr; Volver a {{ auditoria.codigo }}</a></p>
+<h1>Resultados de cumplimiento — {{ auditoria.codigo }}</h1>
+<p><strong>Institución:</strong> {{ auditoria.institucion.nombre }} | <strong>Metodología propia:</strong> {{ resultados.metodologia_version }} (agregación por conteo de respuestas aplicables)</p>
+
+<div class="auditpro-card">
+    <dl>
+        <dt>Cumplimiento global de la auditoría</dt><dd><strong>{{ resultados.global.porcentaje_texto }}</strong></dd>
+        <dt>Avance de evaluación</dt><dd>{{ resultados.global.respondidas }} de {{ resultados.global.total }} ({{ resultados.global.avance_porcentaje }}%) — Pendientes: {{ resultados.global.pendiente }}</dd>
+        <dt>Conteos globales</dt><dd>Cumple: {{ resultados.global.cumple }} | Parcial: {{ resultados.global.parcial }} | No cumple: {{ resultados.global.no_cumple }} | No aplica: {{ resultados.global.no_aplica }}</dd>
+    </dl>
+</div>
+
+<h2>Resultados por dominio COBIT</h2>
+{% if resultados.dominios %}
+<table class="auditpro-tabla">
+    <thead><tr><th>Dominio</th><th>Objetivos</th><th>Cumple</th><th>Parcial</th><th>No cumple</th><th>No aplica</th><th>Pendientes</th><th>Cumplimiento</th></tr></thead>
+    <tbody>
+    {% for d in resultados.dominios %}
+        <tr>
+            <td><strong>{{ d.codigo }}</strong> — {{ d.nombre }}</td>
+            <td>{{ d.objetivos_count }}</td>
+            <td>{{ d.metricas.cumple }}</td>
+            <td>{{ d.metricas.parcial }}</td>
+            <td>{{ d.metricas.no_cumple }}</td>
+            <td>{{ d.metricas.no_aplica }}</td>
+            <td>{{ d.metricas.pendiente }}</td>
+            <td><strong>{{ d.metricas.porcentaje_texto }}</strong></td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="auditpro-vacio">No existen dominios evaluados en esta auditoría.</p>
+{% endif %}
+
+<h2>Resultados por objetivo seleccionado</h2>
+{% if resultados.objetivos %}
+<table class="auditpro-tabla">
+    <thead><tr><th>Objetivo</th><th>Estado evaluación</th><th>Respondidas / Total</th><th>Pendientes</th><th>Cumplimiento</th><th>Acción</th></tr></thead>
+    <tbody>
+    {% for o in resultados.objetivos %}
+        <tr>
+            <td><strong>{{ o.objetivo_auditoria.codigo_snapshot }}</strong> — {{ o.objetivo_auditoria.nombre_snapshot }}</td>
+            <td>{% if o.evaluacion %}{{ o.evaluacion.get_estado_display }}{% else %}Sin evaluación{% endif %}</td>
+            <td>{{ o.metricas.respondidas }} / {{ o.metricas.total }} ({{ o.metricas.avance_porcentaje }}%)</td>
+            <td>{{ o.metricas.pendiente }}</td>
+            <td><strong>{{ o.metricas.porcentaje_texto }}</strong></td>
+            <td>{% if o.evaluacion %}<a href="{% url 'evaluaciones:detalle' o.evaluacion.pk %}">Abrir</a>{% else %}—{% endif %}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="auditpro-vacio">No hay objetivos seleccionados activos en esta auditoría.</p>
+{% endif %}
+{% endblock %}

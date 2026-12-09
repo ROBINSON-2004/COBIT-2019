@@ -15,6 +15,7 @@
             {% if user.is_authenticated %}
                 <a href="{% url 'usuarios:inicio' %}">Inicio</a>
                 <a href="{% url 'auditorias:lista' %}">Auditorías</a>
+                <a href="{% url 'evidencias:lista' %}">Evidencias</a>
                 <a href="{% url 'instituciones:lista' %}">Instituciones</a>
                 <a href="{% url 'auditorias:tipos_lista' %}">Tipos de auditoría</a>
                 <a href="{% url 'cobit:lista' %}">Catálogo COBIT</a>

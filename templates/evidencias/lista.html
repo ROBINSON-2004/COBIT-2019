@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Evidencias · AUDITPRO{% endblock %}
+{% block content %}
+<h1>Evidencias privadas</h1>
+<form method="get" class="auditpro-filtros" role="search">
+    <input type="search" name="q" value="{{ q }}" placeholder="Nombre, archivo, descripción o código" aria-label="Buscar">
+    <select name="auditoria" aria-label="Auditoría">
+        <option value="">Todas las auditorías</option>
+        {% for a in auditorias %}
+            <option value="{{ a.pk }}" {% if auditoria_id == a.pk|stringformat:"s" %}selected{% endif %}>{{ a.codigo }} — {{ a.institucion.nombre }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit" class="btn-primary">Filtrar</button>
+</form>
+
+{% if page_obj %}
+<table class="auditpro-tabla">
+    <thead><tr><th>Auditoría</th><th>Nombre</th><th>Archivo</th><th>Fecha</th><th>Tamaño</th><th>Acciones</th></tr></thead>
+    <tbody>
+    {% for ev in page_obj %}
+        <tr>
+            <td><a href="{% url 'auditorias:detalle' ev.auditoria.pk %}">{{ ev.auditoria.codigo }}</a></td>
+            <td><a href="{% url 'evidencias:detalle' ev.pk %}">{{ ev.nombre }}</a></td>
+            <td>{{ ev.nombre_original }}</td>
+            <td>{{ ev.fecha_evidencia|date:"Y-m-d" }}</td>
+            <td>{{ ev.tamano }} B</td>
+            <td><a href="{% url 'evidencias:descargar' ev.pk %}">Descargar</a></td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% include "partials/paginacion.html" %}
+{% else %}
+<p class="auditpro-vacio">No se encontraron evidencias registradas.</p>
+{% endif %}
+{% endblock %}
