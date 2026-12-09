@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ titulo }} · AUDITPRO{% endblock %}
+{% block content %}
+<h1>{{ titulo }}</h1>
+<div class="auditpro-card">
+    <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        {{ form.as_div }}
+        <button type="submit" class="btn-primary">Guardar</button>
+        <a href="{% if inst %}{% url 'instituciones:detalle' inst.pk %}{% else %}{% url 'instituciones:lista' %}{% endif %}">Cancelar</a>
+    </form>
+</div>
+{% endblock %}

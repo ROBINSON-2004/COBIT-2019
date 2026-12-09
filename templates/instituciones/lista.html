@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Instituciones · AUDITPRO{% endblock %}
+{% block content %}
+<h1>Instituciones</h1>
+<p><a class="btn-primary" href="{% url 'instituciones:crear' %}">Nueva institución</a></p>
+<form method="get" class="auditpro-filtros" role="search">
+    <input type="search" name="q" value="{{ q }}" placeholder="Nombre, RUC, representante o ciudad" aria-label="Buscar">
+    <select name="tipo" aria-label="Tipo">
+        <option value="">Todos los tipos</option>
+        {% for valor, etiqueta in tipos %}<option value="{{ valor }}" {% if tipo == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
+    </select>
+    <select name="estado" aria-label="Estado">
+        <option value="">Todos los estados</option>
+        <option value="activas" {% if estado == "activas" %}selected{% endif %}>Activas</option>
+        <option value="inactivas" {% if estado == "inactivas" %}selected{% endif %}>Inactivas</option>
+    </select>
+    <button type="submit" class="btn-primary">Filtrar</button>
+</form>
+{% if page_obj %}
+<table class="auditpro-tabla">
+    <thead><tr><th>Nombre</th><th>RUC</th><th>Tipo</th><th>Ciudad</th><th>Estado</th><th></th></tr></thead>
+    <tbody>
+    {% for i in page_obj %}
+        <tr>
+            <td><a href="{% url 'instituciones:detalle' i.pk %}">{{ i.nombre }}</a></td>
+            <td>{{ i.ruc }}</td>
+            <td>{{ i.get_tipo_display }}</td>
+            <td>{{ i.ciudad|default:"—" }}</td>
+            <td>{% if i.activo %}Activa{% else %}Inactiva{% endif %}</td>
+            <td><a href="{% url 'instituciones:editar' i.pk %}">Editar</a></td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% include "partials/paginacion.html" %}
+{% else %}
+<p class="auditpro-vacio">No se encontraron instituciones.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ inst.nombre }} · AUDITPRO{% endblock %}
+{% block content %}
+<h1>{{ inst.nombre }}</h1>
+<p><strong>Estado:</strong> {% if inst.activo %}Activa{% else %}Inactiva{% endif %}</p>
+<div class="auditpro-card">
+    {% if inst.logo %}<p><img src="{% url 'instituciones:logo' inst.pk %}" alt="Logo de {{ inst.nombre }}" width="120"></p>{% endif %}
+    <dl>
+        <dt>Tipo</dt><dd>{{ inst.get_tipo_display }}</dd>
+        <dt>RUC</dt><dd>{{ inst.ruc }}</dd>
+        <dt>Representante legal</dt><dd>{{ inst.representante }} — {{ inst.cargo }}</dd>
+        <dt>Correo</dt><dd>{{ inst.email|default:"—" }}</dd>
+        <dt>Teléfono</dt><dd>{{ inst.telefono|default:"—" }}</dd>
+        <dt>Dirección</dt><dd>{{ inst.direccion }}{% if inst.ciudad %}, {{ inst.ciudad }}{% endif %}{% if inst.provincia %} ({{ inst.provincia }}){% endif %}</dd>
+    </dl>
+    <p>
+        <a class="btn-primary" href="{% url 'instituciones:editar' inst.pk %}">Editar</a>
+        {% if inst.activo %}
+            <a href="{% url 'instituciones:desactivar' inst.pk %}">Desactivar</a>
+        {% else %}
+            <form method="post" action="{% url 'instituciones:activar' inst.pk %}" class="auditpro-inline-form">{% csrf_token %}<button type="submit" class="btn-primary">Reactivar</button></form>
+        {% endif %}
+        <a href="{% url 'instituciones:lista' %}">Volver al listado</a>
+    </p>
+</div>
+{% endblock %}

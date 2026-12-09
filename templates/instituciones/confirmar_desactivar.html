@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Desactivar institución · AUDITPRO{% endblock %}
+{% block content %}
+<h1>Desactivar institución</h1>
+<div class="auditpro-card">
+    <p>¿Desea desactivar <strong>{{ inst.nombre }}</strong>? No podrá usarse en nuevas auditorías, pero sus datos e historial se conservan y puede reactivarse.</p>
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn-primary">Confirmar desactivación</button>
+        <a href="{% url 'instituciones:detalle' inst.pk %}">Cancelar</a>
+    </form>
+</div>
+{% endblock %}
