@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Perfil · AUDITPRO{% endblock %}
+{% block content %}
+<h1>Perfil del auditor</h1>
+<div class="auditpro-card">
+    {% if auditor and auditor.foto %}
+    <p><img src="{% url 'auditores:foto' %}" alt="Foto del auditor" width="96"></p>
+    {% endif %}
+    <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        {{ form.as_div }}
+        <button type="submit" class="btn-primary">Guardar perfil</button>
+    </form>
+</div>
+{% endblock %}
