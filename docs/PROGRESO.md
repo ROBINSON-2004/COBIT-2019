@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | 00 | Entorno reproducible, settings, `Usuario` y estructura base | **Completada y verificada** | 2026-12-09 |
 | 01 | Autenticación, recuperación segura y perfil de auditor | **Completada y verificada** | 2026-12-09 |
-| 02 | Instituciones y tipos de auditoría | Pendiente | — |
+| 02 | Instituciones y tipos de auditoría | **Completada y verificada** | 2026-12-09 |
 | 03 | Catálogo COBIT 2019 e importación | Pendiente | — |
 | 04 | Auditorías y selección de objetivos | Pendiente | — |
 | 05 | Criterios, evaluaciones, respuestas y evidencias | Pendiente | — |
@@ -123,3 +123,39 @@ Dos pruebas asumían que una ruta inexistente devolvería `302` para anónimos (
 
 ### Publicación
 - **Pendiente (bloqueo de acceso):** git push -u origin develop falló con `Repository not found`. Los commits están solo en el repositorio local (main y develop). No se usó --force ni se modificó nada en el remoto.
+
+
+---
+
+## Fase 02 — Instituciones y tipos de auditoría
+
+### Estado
+**Completada** (2026-12-09). Requisitos cubiertos: RF-06, RF-07, RF-08, RF-09, RF-10 y el catálogo editable de tipos de auditoría. **RF-11 (asociar auditorías a instituciones) queda para la Fase 04**, cuando exista el modelo `Auditoria`.
+
+### Alcance implementado
+- **`instituciones.Institucion`:** tipo pública/privada, nombre, RUC único, representante legal y cargo, contacto, dirección, provincia, ciudad, logo y estado `activo`. El RUC se valida solo como formato de 13 dígitos (en formulario y con `CheckConstraint` SQL); no se afirma validación tributaria.
+- **CRUD sin eliminación:** listado con búsqueda (nombre, RUC, representante, ciudad), filtros por tipo y estado, paginación de 10 y estado vacío; alta, detalle y edición; desactivación con página de confirmación (POST) y reactivación (POST). No existe ruta de borrado y el admin no permite eliminar.
+- **Logo:** PNG/JPEG validado (tamaño, extensión y contenido con Pillow), nombre interno UUID, almacenamiento privado y descarga solo autenticada (`/instituciones/<id>/logo/`). Validación compartida en `config/archivos.py`, que ahora también usa el perfil del auditor.
+- **`auditorias.TipoAuditoria`:** nombre único (también sin distinguir mayúsculas, a nivel de formulario y SQL), descripción y estado. Migración de datos `0002_tipos_iniciales` con los 9 tipos de la especificación, idempotente. Alta, edición, listado con filtros, y desactivación/reactivación (POST).
+- **Historial:** altas, ediciones (con los campos cambiados), desactivaciones y reactivaciones. Desactivar dos veces no duplica el registro.
+- Navegación: enlaces a Instituciones y Tipos de auditoría en la barra superior.
+
+### Archivos creados/modificados
+`apps/instituciones/{models,forms,services,views,urls,admin}.py` + `migrations/0001_initial.py`; `apps/auditorias/{models,forms,views,urls,admin}.py` + `migrations/0001_initial.py`, `0002_tipos_iniciales.py`; `config/archivos.py`, `config/urls.py`; `apps/auditores/forms.py` (usa la validación compartida); `apps/historial/services.py` (acciones nuevas); `templates/instituciones/*`, `templates/auditorias/*`, `templates/partials/paginacion.html`, `templates/base.html`; `static/css/auditpro.css`; `tests/test_phase02_catalogos.py`.
+
+### Comandos y resultados reales
+| Comando | Resultado |
+| --- | --- |
+| `makemigrations instituciones auditorias` | Creadas `instituciones/0001_initial` y `auditorias/0001_initial` |
+| `migrate` | `auditorias.0001`, `auditorias.0002_tipos_iniciales`, `instituciones.0001` → `OK` |
+| `test` | **`Ran 68 tests in 9.214s — OK`** (40 anteriores + 28 de Fase 02), a la primera ejecución |
+| `makemigrations --check --dry-run` | `No changes detected` |
+| `check --deploy` (prod) | `no issues (0 silenced)` |
+| `curl` anónimo a `/instituciones/` y `/auditorias/tipos/` | `302` → `/login/` |
+
+### Riesgos, limitaciones y pendientes
+- **Referencias protegidas:** aún no existen auditorías que referencien instituciones o tipos. La protección actual es "no hay borrado" (rutas y admin). Las FK con `on_delete=PROTECT` y su prueba de integridad se añadirán con `Auditoria` en la Fase 04.
+- Al reemplazar un logo, el archivo anterior permanece en el almacenamiento privado (no se borra automáticamente); se evaluará una política de limpieza en la Fase 10.
+- El RUC solo se valida en formato (13 dígitos), según la especificación.
+- Toda la interfaz sigue usando CSS propio (Bootstrap 5 pendiente).
+- La publicación en GitHub sigue pendiente por el acceso al repositorio (ver sección de control de versiones).

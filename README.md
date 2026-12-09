@@ -1,8 +1,8 @@
-# AUDITPRO
+﻿# AUDITPRO
 
 Sistema web institucional para gestionar auditorías informáticas basadas en **COBIT 2019** (planificación, evaluación de cumplimiento, evidencias privadas, hallazgos, recomendaciones, informes PDF versionados y firmas).
 
-> **Estado actual:** Fases 00 y 01 completadas y verificadas (entorno Docker + Django 5.2 LTS + PostgreSQL 16, autenticación, recuperación de cuenta, historial y perfil único de auditor). Próxima fase: Fase 02 (instituciones y tipos de auditoría).
+> **Estado actual:** Fases 00, 01 y 02 completadas y verificadas (68 pruebas aprobadas): entorno Docker + Django 5.2 LTS + PostgreSQL 16, autenticación, historial, perfil único de auditor, instituciones y tipos de auditoría. Próxima fase: Fase 03 (catálogo COBIT e importación).
 
 ## Stack tecnológico verificado
 
@@ -133,3 +133,4 @@ Respuesta esperada: HTTP `200` con `{"status": "ok", "database": "ok"}`.
 - No ejecute `docker compose down -v` sobre entornos con datos del usuario, ya que elimina los volúmenes persistentes `postgres_data` y `private_storage`.
 - No exponga evidencias, firmas ni informes PDF mediante rutas públicas estáticas o `MEDIA_URL`.
 - No registre secretos, contraseñas ni claves privadas en logs o archivos versionados.
+

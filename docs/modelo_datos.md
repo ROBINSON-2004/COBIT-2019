@@ -48,8 +48,8 @@ erDiagram
 | --- | --- | --- | --- |
 | `usuarios` | `Usuario` (`AbstractUser`, cuenta operativa única, `actualizado_en`) | Fase 00 | Implementado en Fase 00 |
 | `auditores` | `Auditor` (OneToOne a `Usuario`, datos profesionales, foto y firma dibujada) | Fase 01 | Implementado en Fase 01 |
-| `instituciones` | `Institucion` (pública/privada, RUC 13 dígitos único, representante, logo, activo) | Fase 02 | Pendiente |
-| `auditorias` | `TipoAuditoria` | Fase 02 | Pendiente |
+| `instituciones` | `Institucion` (pública/privada, RUC 13 dígitos único, representante, logo, activo) | Fase 02 | Implementado en Fase 02 |
+| `auditorias` | `TipoAuditoria` | Fase 02 | Implementado en Fase 02 |
 | `cobit` | `DominioCOBIT`, `ObjetivoCOBIT`, `PracticaCOBIT`, `Criterio` | Fase 03 | Pendiente |
 | `auditorias` | `Auditoria`, `ObjetivoAuditoria` | Fase 04 | Pendiente |
 | `evaluaciones` | `CriterioAuditoria`, `Evaluacion`, `Respuesta` | Fase 05 | Pendiente |
@@ -58,4 +58,5 @@ erDiagram
 | `informes` | `Informe` | Fase 08 | Pendiente |
 | `firmas` | `Firma`, `ValidacionFirma` | Fase 09 | Pendiente |
 | `historial` | `Historial` (append-only desde la aplicación) | Fase 01 / transversal | Implementado en Fase 01 |
+
 
