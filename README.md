@@ -2,7 +2,7 @@
 
 Sistema web institucional para gestionar auditorías informáticas basadas en **COBIT 2019** (planificación, evaluación de cumplimiento, evidencias privadas, hallazgos, recomendaciones, informes PDF versionados y firmas).
 
-> **Estado actual:** Fases 00 a 04 completadas y verificadas (92 pruebas aprobadas): entorno Docker + Django 5.2 LTS + PostgreSQL 16, autenticación, historial (`/historial/`), perfil único de auditor, instituciones, tipos de auditoría, catálogo COBIT 2019 (5/40) con importador validado, y módulo de auditorías con código único `AUD-AAAA-NNNN`, máquina de estados y snapshots de objetivos. Próxima fase: Fase 05 (criterios congelados, evaluaciones, respuestas y evidencias privadas).
+> **Estado actual:** Fases 00 a 05 completadas y verificadas (101 pruebas aprobadas): entorno Docker + Django 5.2 LTS + PostgreSQL 16, autenticación, historial, perfil de auditor, instituciones, tipos de auditoría, catálogo COBIT 2019 (5/40) con importador validado, auditorías con código único `AUD-AAAA-NNNN` y snapshots, evaluaciones con fórmula ponderada (`AUDITPRO-1.0`) y evidencias privadas con SHA-256. Próxima fase: Fase 06 (hallazgos y recomendaciones).
 
 ## Stack tecnológico verificado
 

@@ -52,8 +52,8 @@ erDiagram
 | `auditorias` | `TipoAuditoria` | Fase 02 | Implementado en Fase 02 |
 | `cobit` | `DominioCOBIT`, `ObjetivoCOBIT`, `PracticaCOBIT`, `Criterio` | Fase 03 | Implementado en Fase 03 |
 | `auditorias` | `Auditoria`, `ObjetivoAuditoria` | Fase 04 | Implementado en Fase 04 |
-| `evaluaciones` | `CriterioAuditoria`, `Evaluacion`, `Respuesta` | Fase 05 | Pendiente |
-| `evidencias` | `Evidencia` | Fase 05 | Pendiente |
+| `evaluaciones` | `CriterioAuditoria`, `Evaluacion`, `Respuesta` | Fase 05 | Implementado en Fase 05 |
+| `evidencias` | `Evidencia` | Fase 05 | Implementado en Fase 05 (M2M `hallazgos` en Fase 06) |
 | `hallazgos` | `Hallazgo`, `Recomendacion` | Fase 06 | Pendiente |
 | `informes` | `Informe` | Fase 08 | Pendiente |
 | `firmas` | `Firma`, `ValidacionFirma` | Fase 09 | Pendiente |

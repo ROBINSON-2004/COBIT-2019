@@ -9,7 +9,7 @@
 | 02 | Instituciones y tipos de auditoría | **Completada y verificada** | 2026-12-09 |
 | 03 | Catálogo COBIT 2019 e importación | **Completada y verificada** | 2026-12-09 |
 | 04 | Auditorías y selección de objetivos | **Completada y verificada** | 2026-12-09 |
-| 05 | Criterios, evaluaciones, respuestas y evidencias | Pendiente | — |
+| 05 | Criterios, evaluaciones, respuestas y evidencias | **Completada y verificada** | 2026-12-09 |
 | 06 | Hallazgos y recomendaciones | Pendiente | — |
 | 07 | Dashboard institucional | Pendiente | — |
 | 08 | Informes PDF y versionado | Pendiente | — |
@@ -234,3 +234,44 @@ Se corrigió `UnorderedObjectListWarning` en el listado paginado `/auditorias/` 
 
 ### Pendientes para fases siguientes
 - En la **Fase 05**, `seleccionar_objetivo` creará además los `CriterioAuditoria` congelados, la `Evaluacion` y las `Respuesta` pendientes en la misma transacción, y `cerrar_auditoria` incorporará la validación de evaluaciones finalizadas y ausencia de criterios obligatorios pendientes.
+
+---
+
+## Fase 05 — Criterios, evaluaciones, respuestas y evidencias privadas
+
+### Estado
+**Completada** (2026-12-09). Requisitos cubiertos: RF-33 a RF-43 y RNF-10 (almacenamiento privado, límites configurables, validación real de contenido, hash SHA-256 y protección anti-cruce).
+
+### Alcance implementado
+- **Modelos (`apps/evaluaciones/models.py` y `apps/evidencias/models.py`):**
+  - `CriterioAuditoria`: congela snapshots de criterios activos de COBIT y admite criterios `PERSONALIZADO` por objetivo de auditoría.
+  - `Evaluacion`: OneToOne con `ObjetivoAuditoria`, estado `BORRADOR`/`FINAL`, `porcentaje` `DecimalField(max_digits=7, decimal_places=4, null=True)` (`None` = «Sin datos») y `observaciones`.
+  - `Respuesta`: `UniqueConstraint(evaluacion, criterio_auditoria)`, estados `CUMPLE`/`PARCIAL`/`NO_CUMPLE`/`NO_APLICA`/`PENDIENTE`, `comentario` y validación cruzada de pertenencia al mismo objetivo.
+  - `Evidencia`: almacenamiento privado con nombre interno UUID, `nombre_original`, `tipo_mime` verificado, `tamano`, `sha256`, `fecha_evidencia` y M2M `evaluaciones`.
+- **Servicios de evaluación (`apps/evaluaciones/services.py`):**
+  - Metodología propia `AUDITPRO-1.0`: `100 * (C + 0.5 * P) / (C + P + NC)`, excluyendo `NO_APLICA` y `PENDIENTE` del denominador; «Sin datos» cuando el denominador es cero; redondeo a 2 decimales solo en presentación; agregación por dominio y auditoría mediante conteo de respuestas aplicables (no promedio simple).
+  - Exige justificación en `PARCIAL`, `NO_CUMPLE` y `NO_APLICA`.
+  - `finalizar_evaluacion` bloquea si existen criterios obligatorios pendientes; `reabrir_evaluacion` exige motivo mientras la auditoría sea editable.
+- **Integración con `apps/auditorias/services.py`:**
+  - `seleccionar_objetivo` congela criterios activos y crea `Evaluacion` + `Respuesta` pendientes en la misma transacción.
+  - `cerrar_auditoria` bloquea el cierre si alguna evaluación activa no está `FINAL` o tiene criterios obligatorios pendientes.
+- **Servicios de evidencias (`apps/evidencias/services.py`):**
+  - Validación de tamaño (`AUDITPRO_MAX_EVIDENCE_SIZE_MB`), nombre (anti path traversal), extensión permitida (`.pdf`, `.png`, `.jpg`, `.jpeg`, `.docx`, `.xlsx`, `.pptx`, `.txt`, `.csv`) y contenido real (firma `%PDF-`, Pillow, estructura ZIP Office, rechazo de HTML/SVG/scripts).
+  - Cálculo exacto SHA-256, validación anti-cruce entre auditorías distintas y descarga protegida `/evidencias/<id>/descargar/` con `Content-Disposition: attachment` y `X-Content-Type-Options: nosniff`.
+
+### Archivos creados/modificados
+`apps/evaluaciones/{models,services,forms,views,urls,admin}.py` + `migrations/0001_initial.py`; `apps/evidencias/{models,services,forms,views,urls,admin}.py` + `migrations/0001_initial.py`; `apps/auditorias/{services,views}.py`; `apps/historial/services.py`; `config/urls.py`; `templates/base.html`; `templates/auditorias/detalle.html`; `templates/evaluaciones/{detalle,resultados}.html`; `templates/evidencias/{lista,form,detalle}.html`; `tests/test_phase04_auditorias.py` (actualizado para finalizar evaluación antes de cerrar auditoría); `tests/test_phase05_evaluaciones_evidencias.py`; `README.md`; `docs/modelo_datos.md`; `docs/PROGRESO.md`.
+
+### Comandos y resultados reales
+| Comando | Resultado |
+| --- | --- |
+| `makemigrations evaluaciones evidencias` | Creadas `evaluaciones/0001_initial.py` y `evidencias/0001_initial.py` |
+| `migrate` | `Applying evaluaciones.0001_initial... OK` y `Applying evidencias.0001_initial... OK` |
+| `makemigrations --check --dry-run` | `No changes detected` |
+| `check` y `check --deploy` (prod) | `System check identified no issues (0 silenced).` |
+| `curl` anónimo a `/evidencias/` | `302` → `/login/` |
+| `test` (1.ª ejecución) | 101 pruebas, 1 fallo (`SimpleUploadedFile` normalizó `../../etc/passwd.pdf` a `passwd.pdf` antes de llamar al servicio) |
+| `test` (tras ajustar prueba traversal) | **`Ran 101 tests in 14.808s — OK`** sin advertencias (92 anteriores + 9 de Fase 05) |
+
+### Pendientes para fases siguientes
+- En la **Fase 06** se añadirá la relación M2M `evidencias.Evidencia.hallazgos` con la misma protección anti-cruce entre auditorías.
