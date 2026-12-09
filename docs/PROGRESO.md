@@ -8,7 +8,7 @@
 | 01 | Autenticación, recuperación segura y perfil de auditor | **Completada y verificada** | 2026-12-09 |
 | 02 | Instituciones y tipos de auditoría | **Completada y verificada** | 2026-12-09 |
 | 03 | Catálogo COBIT 2019 e importación | **Completada y verificada** | 2026-12-09 |
-| 04 | Auditorías y selección de objetivos | Pendiente | — |
+| 04 | Auditorías y selección de objetivos | **Completada y verificada** | 2026-12-09 |
 | 05 | Criterios, evaluaciones, respuestas y evidencias | Pendiente | — |
 | 06 | Hallazgos y recomendaciones | Pendiente | — |
 | 07 | Dashboard institucional | Pendiente | — |
@@ -196,3 +196,41 @@ En el comando `importar_cobit`, el argumento `--version` entró en conflicto con
 ### Riesgos, limitaciones y pendientes
 - **PEND-02 / PEND-03:** los 40 objetivos permanecen marcados como *Pendiente de fuente autorizada* hasta que el usuario disponga de material oficial autorizado para importarlo mediante `importar_cobit` o `/cobit/importar/`.
 - Los snapshots históricos de objetivos y criterios de auditoría (regla 8) se implementarán en las **Fases 04 y 05** al crear `ObjetivoAuditoria` y `CriterioAuditoria`.
+
+---
+
+## Fase 04 — Auditorías y selección de objetivos
+
+### Estado
+**Completada** (2026-12-09). Requisitos cubiertos: RF-11, RF-17 a RF-26 y RF-30, además de la verificación real de protección referencial `PROTECT` sobre instituciones, tipos de auditoría, auditor y objetivos COBIT.
+
+### Alcance implementado
+- **Modelos (`apps/auditorias/models.py`):**
+  - `Auditoria`: código único `AUD-AAAA-NNNN`, FK `PROTECT` a `Institucion`, `Auditor` y `TipoAuditoria`, área, objetivo general y específicos, alcance, limitaciones, fechas con `CheckConstraint` SQL (`fecha_fin >= fecha_inicio`), índice `(estado, fecha_inicio)`, estados (`PLANIFICACION`, `EJECUCION`, `REVISION`, `FINALIZADA`, `CANCELADA`) y `motivo_cancelacion`.
+  - `ObjetivoAuditoria`: FK `PROTECT` a `Auditoria` y `ObjetivoCOBIT`, `codigo_snapshot`, `nombre_snapshot`, `descripcion_snapshot`, estado (`ACTIVO` / `EXCLUIDO`) y `UniqueConstraint(auditoria, objetivo)`.
+- **Servicios transaccionales (`apps/auditorias/services.py`):**
+  - `crear_auditoria`: valida perfil de auditor activo, institución y tipo activos, fechas válidas y genera código secuencial atómico `AUD-AAAA-NNNN` con bloqueo consultivo PostgreSQL (`pg_advisory_xact_lock`).
+  - `actualizar_auditoria`: impide edición en estados `FINALIZADA` o `CANCELADA`.
+  - `cambiar_estado_auditoria` y `cerrar_auditoria`: valida transiciones permitidas (`PLANIFICACION → EJECUCION` exigiendo ≥1 objetivo activo; `REVISION → EJECUCION` y `CANCELADA` exigiendo motivo registrado; `FINALIZADA` y `CANCELADA` inmutables).
+  - `seleccionar_objetivo` y `quitar_objetivo`: congela snapshots inmutables frente a cambios futuros del catálogo COBIT, rechaza duplicados, retira borradores en `PLANIFICACION`, y en `EJECUCION`/`REVISION` exige motivo y marca `EXCLUIDO` sin destruir registros ni permitir dejar 0 objetivos activos.
+- **Vistas, plantillas e historial:** `/auditorias/`, `/auditorias/nueva/`, `/auditorias/<id>/`, `/auditorias/<id>/editar/`, `/auditorias/<id>/estado/` (POST), `/auditorias/<id>/objetivos/` y `/historial/` (RF-26 con filtros por acción/entidad y paginación). Administración con eliminación deshabilitada.
+
+### Archivos creados/modificados
+`apps/auditorias/{models,services,forms,views,urls,admin}.py`; `apps/auditorias/migrations/0003_auditoria_objetivoauditoria_and_more.py`; `apps/historial/{services,views,urls}.py`; `config/urls.py`; `templates/base.html`; `templates/auditorias/{lista,form,detalle,objetivos}.html`; `templates/historial/lista.html`; `tests/test_phase04_auditorias.py`; `README.md`; `docs/modelo_datos.md`; `docs/PROGRESO.md`.
+
+### Comandos y resultados reales
+| Comando | Resultado |
+| --- | --- |
+| `makemigrations auditorias` | Creada `0003_auditoria_objetivoauditoria_and_more.py` (2 modelos, 1 índice, 2 restricciones SQL) |
+| `migrate` | `Applying auditorias.0003_auditoria_objetivoauditoria_and_more... OK` |
+| `makemigrations --check --dry-run` | `No changes detected` |
+| `check` y `check --deploy` (prod) | `System check identified no issues (0 silenced).` |
+| `curl` anónimo a `/auditorias/` y `/historial/` | `302` → `/login/` |
+| `test` (1.ª ejecución) | `Ran 92 tests in 13.015s — OK` (con 1 `UnorderedObjectListWarning` en paginación) |
+| `test` (tras corrección de `.order_by`) | **`Ran 92 tests — OK` sin advertencias** (79 anteriores + 13 de Fase 04) |
+
+### Correcciones aplicadas
+Se corrigió `UnorderedObjectListWarning` en el listado paginado `/auditorias/` añadiendo `.order_by("-creado_en", "-id")` explícito tras `.annotate(Count(...))`.
+
+### Pendientes para fases siguientes
+- En la **Fase 05**, `seleccionar_objetivo` creará además los `CriterioAuditoria` congelados, la `Evaluacion` y las `Respuesta` pendientes en la misma transacción, y `cerrar_auditoria` incorporará la validación de evaluaciones finalizadas y ausencia de criterios obligatorios pendientes.

@@ -51,7 +51,7 @@ erDiagram
 | `instituciones` | `Institucion` (pública/privada, RUC 13 dígitos único, representante, logo, activo) | Fase 02 | Implementado en Fase 02 |
 | `auditorias` | `TipoAuditoria` | Fase 02 | Implementado en Fase 02 |
 | `cobit` | `DominioCOBIT`, `ObjetivoCOBIT`, `PracticaCOBIT`, `Criterio` | Fase 03 | Implementado en Fase 03 |
-| `auditorias` | `Auditoria`, `ObjetivoAuditoria` | Fase 04 | Pendiente |
+| `auditorias` | `Auditoria`, `ObjetivoAuditoria` | Fase 04 | Implementado en Fase 04 |
 | `evaluaciones` | `CriterioAuditoria`, `Evaluacion`, `Respuesta` | Fase 05 | Pendiente |
 | `evidencias` | `Evidencia` | Fase 05 | Pendiente |
 | `hallazgos` | `Hallazgo`, `Recomendacion` | Fase 06 | Pendiente |
