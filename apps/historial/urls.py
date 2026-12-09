@@ -1,4 +1,8 @@
-"""Rutas del módulo historial (planificadas en Fase 01)."""
+from django.urls import path
+
+from . import views
 
 app_name = "historial"
-urlpatterns = []
+urlpatterns = [
+    path("historial/", views.lista, name="lista"),
+]

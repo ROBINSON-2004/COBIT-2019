@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Objetivos COBIT · {{ auditoria.codigo }} · AUDITPRO{% endblock %}
+{% block content %}
+<p><a href="{% url 'auditorias:detalle' auditoria.pk %}">&larr; Volver a {{ auditoria.codigo }}</a></p>
+<h1>Selección de objetivos COBIT — {{ auditoria.codigo }}</h1>
+<p><strong>Institución:</strong> {{ auditoria.institucion.nombre }} | <strong>Estado:</strong> {{ auditoria.get_estado_display }}</p>
+
+{% if not auditoria.es_editable %}
+<p class="auditpro-vacio">Esta auditoría no es editable ({{ auditoria.get_estado_display }}). Solo puede consultar los snapshots registrados.</p>
+{% elif requiere_motivo %}
+<p class="auditpro-vacio">La auditoría está en {{ auditoria.get_estado_display }}. Todo cambio de selección requiere registrar un motivo y conserva el historial sin destruir respuestas ni evidencias.</p>
+{% endif %}
+
+<h2>Objetivos seleccionados ({{ seleccionados_activos|length }})</h2>
+{% if seleccionados_activos %}
+<table class="auditpro-tabla">
+    <thead><tr><th>Código</th><th>Nombre (snapshot)</th><th>Estado</th>{% if auditoria.es_editable %}<th>Acción</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for sel in seleccionados_activos %}
+        <tr>
+            <td><strong>{{ sel.codigo_snapshot }}</strong></td>
+            <td>{{ sel.nombre_snapshot }}</td>
+            <td>{{ sel.get_estado_display }}</td>
+            {% if auditoria.es_editable %}
+            <td>
+                <form method="post" class="auditpro-inline-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="quitar">
+                    <input type="hidden" name="objetivo_auditoria_id" value="{{ sel.pk }}">
+                    {% if requiere_motivo %}
+                        <input type="text" name="motivo" required placeholder="Motivo de exclusión">
+                    {% endif %}
+                    <button type="submit">{% if requiere_motivo %}Excluir{% else %}Quitar{% endif %}</button>
+                </form>
+            </td>
+            {% endif %}
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="auditpro-vacio">Todavía no hay objetivos seleccionados. Seleccione al menos uno antes de pasar a ejecución.</p>
+{% endif %}
+
+{% if auditoria.es_editable %}
+<h2>Catálogo COBIT disponible</h2>
+<form method="get" class="auditpro-filtros" role="search">
+    <input type="search" name="q" value="{{ q }}" placeholder="Buscar código o nombre" aria-label="Buscar">
+    <select name="dominio" aria-label="Dominio">
+        <option value="">Todos los dominios</option>
+        {% for d in dominios %}
+            <option value="{{ d.codigo }}" {% if dominio_sel == d.codigo %}selected{% endif %}>{{ d.codigo }} — {{ d.nombre }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit" class="btn-primary">Filtrar</button>
+</form>
+
+{% if disponibles %}
+<table class="auditpro-tabla">
+    <thead><tr><th>Código</th><th>Dominio</th><th>Nombre</th><th>Selección</th></tr></thead>
+    <tbody>
+    {% for obj in disponibles %}
+        <tr>
+            <td><strong>{{ obj.codigo }}</strong></td>
+            <td>{{ obj.dominio.codigo }}</td>
+            <td>{{ obj.nombre }}</td>
+            <td>
+                {% if obj.pk in activos_ids %}
+                    Seleccionado
+                {% else %}
+                    <form method="post" class="auditpro-inline-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="accion" value="agregar">
+                        <input type="hidden" name="objetivo_id" value="{{ obj.pk }}">
+                        {% if requiere_motivo %}
+                            <input type="text" name="motivo" required placeholder="Motivo de incorporación">
+                        {% endif %}
+                        <button type="submit" class="btn-primary">Seleccionar</button>
+                    </form>
+                {% endif %}
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="auditpro-vacio">No hay objetivos disponibles con los filtros indicados.</p>
+{% endif %}
+{% endif %}
+{% endblock %}

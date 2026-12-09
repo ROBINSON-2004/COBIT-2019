@@ -30,4 +30,5 @@ urlpatterns = [
     path("", include("apps.instituciones.urls")),
     path("", include("apps.auditorias.urls")),
     path("", include("apps.cobit.urls")),
+    path("", include("apps.historial.urls")),
 ]

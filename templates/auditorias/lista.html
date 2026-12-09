@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Auditorías · AUDITPRO{% endblock %}
+{% block content %}
+<h1>Auditorías</h1>
+<p><a class="btn-primary" href="{% url 'auditorias:crear' %}">Nueva auditoría</a></p>
+
+<form method="get" class="auditpro-filtros" role="search">
+    <input type="search" name="q" value="{{ q }}" placeholder="Código, área o institución" aria-label="Buscar">
+    <select name="estado" aria-label="Estado">
+        <option value="">Todos los estados</option>
+        {% for valor, etiqueta in estados %}
+            <option value="{{ valor }}" {% if estado == valor %}selected{% endif %}>{{ etiqueta }}</option>
+        {% endfor %}
+    </select>
+    <select name="institucion" aria-label="Institución">
+        <option value="">Todas las instituciones</option>
+        {% for inst in instituciones %}
+            <option value="{{ inst.pk }}" {% if institucion_id == inst.pk|stringformat:"s" %}selected{% endif %}>{{ inst.nombre }}</option>
+        {% endfor %}
+    </select>
+    <select name="tipo" aria-label="Tipo">
+        <option value="">Todos los tipos</option>
+        {% for t in tipos %}
+            <option value="{{ t.pk }}" {% if tipo_id == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.nombre }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit" class="btn-primary">Filtrar</button>
+</form>
+
+{% if page_obj %}
+<table class="auditpro-tabla">
+    <thead>
+        <tr>
+            <th>Código</th>
+            <th>Institución</th>
+            <th>Tipo</th>
+            <th>Área</th>
+            <th>Fechas</th>
+            <th>Objetivos</th>
+            <th>Estado</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for a in page_obj %}
+        <tr>
+            <td><a href="{% url 'auditorias:detalle' a.pk %}"><strong>{{ a.codigo }}</strong></a></td>
+            <td>{{ a.institucion.nombre }}</td>
+            <td>{{ a.tipo.nombre }}</td>
+            <td>{{ a.area }}</td>
+            <td>{{ a.fecha_inicio|date:"Y-m-d" }} a {{ a.fecha_fin|date:"Y-m-d" }}</td>
+            <td>{{ a.total_objetivos }}</td>
+            <td>{{ a.get_estado_display }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% include "partials/paginacion.html" %}
+{% else %}
+<p class="auditpro-vacio">No se encontraron auditorías.</p>
+{% endif %}
+{% endblock %}

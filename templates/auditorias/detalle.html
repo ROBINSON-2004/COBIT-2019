@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}{{ auditoria.codigo }} · Auditoría · AUDITPRO{% endblock %}
+{% block content %}
+<p><a href="{% url 'auditorias:lista' %}">&larr; Volver a auditorías</a></p>
+<h1>{{ auditoria.codigo }} — {{ auditoria.institucion.nombre }}</h1>
+<p><strong>Estado actual:</strong> {{ auditoria.get_estado_display }}</p>
+{% if auditoria.motivo_cancelacion %}
+<p class="auditpro-vacio"><strong>Motivo de cancelación:</strong> {{ auditoria.motivo_cancelacion }}</p>
+{% endif %}
+
+<p>
+    {% if auditoria.es_editable %}
+        <a class="btn-primary" href="{% url 'auditorias:editar' auditoria.pk %}">Editar auditoría</a>
+        <a class="btn-primary" href="{% url 'auditorias:objetivos' auditoria.pk %}">Seleccionar objetivos COBIT ({{ objetivos_activos|length }})</a>
+    {% else %}
+        <a href="{% url 'auditorias:objetivos' auditoria.pk %}">Ver objetivos seleccionados ({{ objetivos_activos|length }})</a>
+    {% endif %}
+</p>
+
+<div class="auditpro-card">
+    <dl>
+        <dt>Institución</dt><dd><a href="{% url 'instituciones:detalle' auditoria.institucion.pk %}">{{ auditoria.institucion.nombre }}</a> ({{ auditoria.institucion.ruc }})</dd>
+        <dt>Auditor responsable</dt><dd>{{ auditoria.auditor }}</dd>
+        <dt>Tipo de auditoría</dt><dd>{{ auditoria.tipo.nombre }}</dd>
+        <dt>Área auditada</dt><dd>{{ auditoria.area }}</dd>
+        <dt>Período</dt><dd>{{ auditoria.fecha_inicio|date:"Y-m-d" }} al {{ auditoria.fecha_fin|date:"Y-m-d" }}</dd>
+        <dt>Objetivo general</dt><dd>{{ auditoria.objetivo_general }}</dd>
+        <dt>Objetivos específicos</dt><dd>{{ auditoria.objetivos_especificos|linebreaksbr }}</dd>
+        <dt>Alcance</dt><dd>{{ auditoria.alcance|linebreaksbr }}</dd>
+        <dt>Limitaciones</dt><dd>{{ auditoria.limitaciones|default:"—"|linebreaksbr }}</dd>
+    </dl>
+</div>
+
+{% if transiciones %}
+<h2>Gestión de estado</h2>
+<div class="auditpro-card">
+    {% for destino, etiqueta, requiere_motivo in transiciones %}
+    <form method="post" action="{% url 'auditorias:cambiar_estado' auditoria.pk %}" style="margin-bottom:.75rem;">
+        {% csrf_token %}
+        <input type="hidden" name="estado" value="{{ destino }}">
+        {% if requiere_motivo %}
+            <label for="motivo-{{ destino }}">Motivo obligatorio ({{ etiqueta }}):</label>
+            <input type="text" id="motivo-{{ destino }}" name="motivo" required placeholder="Indique el motivo de esta transición">
+        {% endif %}
+        <button type="submit" class="btn-primary">{{ etiqueta }}</button>
+    </form>
+    {% endfor %}
+</div>
+{% endif %}
+
+<h2>Objetivos COBIT seleccionados (snapshots)</h2>
+{% if objetivos_activos %}
+<table class="auditpro-tabla">
+    <thead><tr><th>Código</th><th>Nombre (snapshot)</th><th>Descripción (snapshot)</th><th>Estado</th></tr></thead>
+    <tbody>
+    {% for sel in objetivos_activos %}
+        <tr>
+            <td><strong>{{ sel.codigo_snapshot }}</strong></td>
+            <td>{{ sel.nombre_snapshot }}</td>
+            <td>{{ sel.descripcion_snapshot|default:"—" }}</td>
+            <td>{{ sel.get_estado_display }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="auditpro-vacio">Aún no se han seleccionado objetivos COBIT para esta auditoría.</p>
+{% endif %}
+
+{% if objetivos_excluidos %}
+<h3>Objetivos excluidos durante ejecución</h3>
+<table class="auditpro-tabla">
+    <thead><tr><th>Código</th><th>Nombre (snapshot)</th><th>Estado</th></tr></thead>
+    <tbody>
+    {% for sel in objetivos_excluidos %}
+        <tr>
+            <td>{{ sel.codigo_snapshot }}</td>
+            <td>{{ sel.nombre_snapshot }}</td>
+            <td>{{ sel.get_estado_display }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+
+<h2>Historial de la auditoría</h2>
+{% if registros_historial %}
+<table class="auditpro-tabla">
+    <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr></thead>
+    <tbody>
+    {% for h in registros_historial %}
+        <tr>
+            <td>{{ h.fecha|date:"Y-m-d H:i" }}</td>
+            <td>{{ h.usuario|default:"Sistema" }}</td>
+            <td>{{ h.accion }}</td>
+            <td>{{ h.detalle }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="auditpro-vacio">Sin registros de historial.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Historial · AUDITPRO{% endblock %}
+{% block content %}
+<h1>Historial de actividad</h1>
+<form method="get" class="auditpro-filtros" role="search">
+    <select name="accion" aria-label="Acción">
+        <option value="">Todas las acciones</option>
+        {% for a in acciones %}<option value="{{ a }}" {% if accion == a %}selected{% endif %}>{{ a }}</option>{% endfor %}
+    </select>
+    <select name="entidad" aria-label="Entidad">
+        <option value="">Todas las entidades</option>
+        {% for e in entidades %}<option value="{{ e }}" {% if entidad == e %}selected{% endif %}>{{ e }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn-primary">Filtrar</button>
+</form>
+
+{% if page_obj %}
+<table class="auditpro-tabla">
+    <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Entidad</th><th>ID</th><th>Detalle</th></tr></thead>
+    <tbody>
+    {% for h in page_obj %}
+        <tr>
+            <td>{{ h.fecha|date:"Y-m-d H:i:s" }}</td>
+            <td>{{ h.usuario|default:"Sistema" }}</td>
+            <td>{{ h.accion }}</td>
+            <td>{{ h.entidad }}</td>
+            <td>{{ h.identificador|default:"—" }}</td>
+            <td>{{ h.detalle }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% include "partials/paginacion.html" %}
+{% else %}
+<p class="auditpro-vacio">No se encontraron registros en el historial.</p>
+{% endif %}
+{% endblock %}
