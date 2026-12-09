@@ -180,10 +180,13 @@ class TransicionesEstadoTests(BaseFase04):
             ).exists()
         )
 
-        # Vuelve a revisión y finaliza
+        # Vuelve a revisión, finaliza la evaluación del objetivo y cierra la auditoría
+        from apps.evaluaciones.services import finalizar_evaluacion
+
         auditoria = services.cambiar_estado_auditoria(
             auditoria, Auditoria.Estado.REVISION, self.usuario
         )
+        finalizar_evaluacion(auditoria.objetivos_seleccionados.first().evaluacion, self.usuario)
         auditoria = services.cambiar_estado_auditoria(
             auditoria, Auditoria.Estado.FINALIZADA, self.usuario
         )
