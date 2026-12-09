@@ -1,16 +1,11 @@
 """Formulario del perfil profesional del auditor."""
 
-import os
-
 from django import forms
-from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.files.uploadedfile import UploadedFile
-from PIL import Image, UnidentifiedImageError
+
+from config.archivos import validar_imagen
 
 from .models import Auditor
-
-EXTENSIONES_FOTO = {".png": "PNG", ".jpg": "JPEG", ".jpeg": "JPEG"}
 
 
 class PerfilAuditorForm(forms.ModelForm):
@@ -44,29 +39,7 @@ class PerfilAuditorForm(forms.ModelForm):
         return datos
 
     def clean_foto(self):
-        foto = self.cleaned_data.get("foto")
-        if not isinstance(foto, UploadedFile):
-            return foto
-        limite = settings.AUDITPRO_MAX_IMAGE_SIZE_MB * 1024 * 1024
-        if foto.size > limite:
-            raise ValidationError(
-                f"La imagen supera el límite de {settings.AUDITPRO_MAX_IMAGE_SIZE_MB} MiB."
-            )
-        ext = os.path.splitext(foto.name)[1].lower()
-        if ext not in EXTENSIONES_FOTO:
-            raise ValidationError("Solo se permiten imágenes PNG o JPEG.")
-        try:
-            foto.seek(0)
-            with Image.open(foto) as img:
-                formato = img.format
-                img.verify()
-        except (UnidentifiedImageError, OSError, SyntaxError):
-            raise ValidationError("El archivo no es una imagen válida.")
-        finally:
-            foto.seek(0)
-        if formato != EXTENSIONES_FOTO[ext]:
-            raise ValidationError("El contenido de la imagen no coincide con su extensión.")
-        return foto
+        return validar_imagen(self.cleaned_data.get("foto"))
 
     def save(self, commit=True):
         auditor = super().save(commit=False)
