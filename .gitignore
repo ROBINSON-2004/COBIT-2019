@@ -1,0 +1,64 @@
+# ===== Secretos y entorno =====
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.p7b
+*.jks
+*.keystore
+*.crt
+*.cer
+*.csr
+id_rsa*
+id_ed25519*
+secrets/
+credentials*.json
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+ENV/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ===== Django, archivos privados, bases de datos y respaldos =====
+*.sqlite3
+*.db
+staticfiles/
+private_storage/
+media/
+backups/
+*.sql
+*.dump
+*.bak
+*.backup
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.log
+# Evidencias, informes y firmas generados (solo en la raíz; no afecta a apps/evidencias, etc.)
+/evidencias/
+/informes/
+/firmas/
+/private/
+/var/
+
+# ===== Editores y sistema operativo =====
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
