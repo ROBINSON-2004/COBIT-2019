@@ -2,7 +2,7 @@
 
 Sistema web institucional para gestionar auditorías informáticas basadas en **COBIT 2019** (planificación, evaluación de cumplimiento, evidencias privadas, hallazgos, recomendaciones, informes PDF versionados y firmas).
 
-> **Estado actual:** Fases 00, 01 y 02 completadas y verificadas (68 pruebas aprobadas): entorno Docker + Django 5.2 LTS + PostgreSQL 16, autenticación, historial, perfil único de auditor, instituciones y tipos de auditoría. Próxima fase: Fase 03 (catálogo COBIT e importación).
+> **Estado actual:** Fases 00, 01, 02 y 03 completadas y verificadas (79 pruebas aprobadas): entorno Docker + Django 5.2 LTS + PostgreSQL 16, autenticación, historial, perfil único de auditor, instituciones, tipos de auditoría y catálogo estructural COBIT 2019 (5 dominios / 40 objetivos) con importador validado CSV/JSON y gestión de criterios. Próxima fase: Fase 04 (auditorías y selección de objetivos).
 
 ## Stack tecnológico verificado
 
@@ -104,7 +104,22 @@ Inicie sesión en http://127.0.0.1:8000/login/ y complete su perfil en `/perfil/
 
 **Recuperación de contraseña:** `/recuperar/` envía un enlace temporal al correo del perfil. En desarrollo el correo se imprime en `docker compose logs web`; en producción configure las variables `EMAIL_*` (ver `.env.example`). Alternativa administrativa: `docker compose exec web python manage.py changepassword SU_USUARIO`.
 
-### 6. Comprobación de salud local
+### 6. Inicializar catálogo estructural COBIT 2019 e importar contenido autorizado
+
+Cargue de forma idempotente los 5 dominios (`EDM`, `APO`, `BAI`, `DSS`, `MEA`) y los 40 códigos de objetivos (marcados como pendientes hasta importar material autorizado):
+
+```powershell
+docker compose exec web python manage.py seed_cobit
+```
+
+Para importar descripciones y prácticas desde material autorizado y verificado (también disponible en `/cobit/importar/`):
+
+```powershell
+docker compose exec web python manage.py importar_cobit ruta/catalogo.json
+docker compose exec web python manage.py importar_cobit ruta/objetivos.csv --tipo objetivos --fuente "Fuente autorizada" --version-fuente "2019" --fecha 2026-01-15
+```
+
+### 7. Comprobación de salud local
 
 ```powershell
 Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8000/health/

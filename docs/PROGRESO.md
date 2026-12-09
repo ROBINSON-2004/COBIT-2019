@@ -7,7 +7,7 @@
 | 00 | Entorno reproducible, settings, `Usuario` y estructura base | **Completada y verificada** | 2026-12-09 |
 | 01 | Autenticación, recuperación segura y perfil de auditor | **Completada y verificada** | 2026-12-09 |
 | 02 | Instituciones y tipos de auditoría | **Completada y verificada** | 2026-12-09 |
-| 03 | Catálogo COBIT 2019 e importación | Pendiente | — |
+| 03 | Catálogo COBIT 2019 e importación | **Completada y verificada** | 2026-12-09 |
 | 04 | Auditorías y selección de objetivos | Pendiente | — |
 | 05 | Criterios, evaluaciones, respuestas y evidencias | Pendiente | — |
 | 06 | Hallazgos y recomendaciones | Pendiente | — |
@@ -159,3 +159,40 @@ Dos pruebas asumían que una ruta inexistente devolvería `302` para anónimos (
 - El RUC solo se valida en formato (13 dígitos), según la especificación.
 - Toda la interfaz sigue usando CSS propio (Bootstrap 5 pendiente).
 - La publicación en GitHub sigue pendiente por el acceso al repositorio (ver sección de control de versiones).
+
+---
+
+## Fase 03 — Catálogo COBIT 2019 e importación
+
+### Estado
+**Completada** (2026-12-09). Requisitos cubiertos: RF-27, RF-28, RF-29, RF-31, RF-32 y RF-36 (catálogo estructural, consulta de contenido autorizado, prácticas autorizadas y gestión de criterios propios/oficiales). No se inventó contenido normativo oficial de ISACA.
+
+### Alcance implementado
+- **Modelos (`apps/cobit/models.py`):** `DominioCOBIT`, `ObjetivoCOBIT` (con `CheckConstraint` de formato `[A-Z]{3}[0-9]{2}`, metadatos `fuente`, `version`, `fecha_fuente` y bandera `pendiente_autorizacion`), `PracticaCOBIT` (única por objetivo + código) y `Criterio` (`PROPIO` vs. `OFICIAL`, validación de pertenencia de práctica al mismo objetivo en `clean()` y `full_clean()`).
+- **Semilla idempotente (`seed_cobit`):** crea los 5 dominios (`EDM`=5, `APO`=14, `BAI`=11, `DSS`=6, `MEA`=4) y 40 objetivos únicos marcando descripciones como *Pendiente de fuente autorizada*, valida conteos exactos y preserva contenido previamente autorizado en reejecuciones.
+- **Importador atómico CSV/JSON (`apps/cobit/services.py`, CLI `importar_cobit` y `/cobit/importar/`):** exige `fuente`, `version` y `fecha` (`AAAA-MM-DD`), valida códigos contra los 40 objetivos, impide duplicados internos y prácticas cruzadas, y revierte completamente ante cualquier error.
+- **Gestión de criterios (`/cobit/objetivos/<codigo>/`):** creación, edición y desactivación/reactivación por POST (sin borrado en vistas ni en admin), identificando explícitamente los criterios propios como *Propio de AUDITPRO (no es texto oficial COBIT)* y filtrando prácticas al mismo objetivo.
+- **Trazabilidad:** `SIEMBRA`, `IMPORTACION`, `CREACION`, `EDICION`, `DESACTIVACION` y `REACTIVACION` registrados en `Historial`.
+
+### Archivos creados/modificados
+`apps/cobit/{estructura,models,services,forms,views,urls,admin}.py`; `apps/cobit/migrations/0001_initial.py`; `apps/cobit/management/commands/{seed_cobit,importar_cobit}.py`; `apps/historial/services.py`; `config/urls.py`; `templates/base.html`; `templates/cobit/{lista,objetivo_detalle,criterio_form,importar}.html`; `tests/test_phase03_cobit.py`; `README.md`; `docs/modelo_datos.md`; `docs/PROGRESO.md`.
+
+### Comandos y resultados reales
+| Comando | Resultado |
+| --- | --- |
+| `makemigrations cobit` | Creada `apps/cobit/migrations/0001_initial.py` (4 modelos y 2 restricciones SQL) |
+| `migrate` | `Applying cobit.0001_initial... OK` |
+| `seed_cobit` (1.ª ejecución) | `5 dominios (5 creados), 40 objetivos (40 creados), 40 pendientes de fuente autorizada.` |
+| `seed_cobit` (2.ª ejecución) | `5 dominios (0 creados), 40 objetivos (0 creados), 40 pendientes de fuente autorizada.` |
+| `makemigrations --check --dry-run` | `No changes detected` |
+| `check` y `check --deploy` (prod) | `System check identified no issues (0 silenced).` |
+| `curl` anónimo a `/cobit/` y `/cobit/importar/` | `302` → `/login/` |
+| `test` (1.ª ejecución) | 79 pruebas, 1 error (`argparse.ArgumentError` por conflicto con `--version` reservado por Django) |
+| `test` (tras corrección) | **`Ran 79 tests in 10.612s — OK`** (68 anteriores + 11 de Fase 03) |
+
+### Errores encontrados y corrección
+En el comando `importar_cobit`, el argumento `--version` entró en conflicto con la opción integrada `--version` de `BaseCommand` de Django. Se renombró a `--version-fuente` (`dest="version_fuente"`), se añadió cobertura CLI para CSV con esa opción y la suite completa pasó en verde.
+
+### Riesgos, limitaciones y pendientes
+- **PEND-02 / PEND-03:** los 40 objetivos permanecen marcados como *Pendiente de fuente autorizada* hasta que el usuario disponga de material oficial autorizado para importarlo mediante `importar_cobit` o `/cobit/importar/`.
+- Los snapshots históricos de objetivos y criterios de auditoría (regla 8) se implementarán en las **Fases 04 y 05** al crear `ObjetivoAuditoria` y `CriterioAuditoria`.

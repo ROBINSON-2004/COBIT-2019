@@ -50,7 +50,7 @@ erDiagram
 | `auditores` | `Auditor` (OneToOne a `Usuario`, datos profesionales, foto y firma dibujada) | Fase 01 | Implementado en Fase 01 |
 | `instituciones` | `Institucion` (pública/privada, RUC 13 dígitos único, representante, logo, activo) | Fase 02 | Implementado en Fase 02 |
 | `auditorias` | `TipoAuditoria` | Fase 02 | Implementado en Fase 02 |
-| `cobit` | `DominioCOBIT`, `ObjetivoCOBIT`, `PracticaCOBIT`, `Criterio` | Fase 03 | Pendiente |
+| `cobit` | `DominioCOBIT`, `ObjetivoCOBIT`, `PracticaCOBIT`, `Criterio` | Fase 03 | Implementado en Fase 03 |
 | `auditorias` | `Auditoria`, `ObjetivoAuditoria` | Fase 04 | Pendiente |
 | `evaluaciones` | `CriterioAuditoria`, `Evaluacion`, `Respuesta` | Fase 05 | Pendiente |
 | `evidencias` | `Evidencia` | Fase 05 | Pendiente |
