@@ -1,0 +1,44 @@
+/* Estilos institucionales base de AUDITPRO (paleta definida en sección 10) */
+:root {
+    --auditpro-primary: #17365D;
+    --auditpro-secondary: #285A8E;
+    --auditpro-bg: #F5F7FA;
+    --auditpro-surface: #FFFFFF;
+    --auditpro-text: #243447;
+    --auditpro-border: #D6DFE8;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body.auditpro-body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--auditpro-bg);
+    color: var(--auditpro-text);
+    line-height: 1.5;
+}
+
+.auditpro-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.875rem 1.5rem;
+    background-color: var(--auditpro-primary);
+    color: var(--auditpro-surface);
+}
+
+.auditpro-brand {
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    font-size: 1.125rem;
+}
+
+.auditpro-main {
+    max-width: 1200px;
+    margin: 1.5rem auto;
+    padding: 0 1.25rem;
+}
+
+.auditpro-nav{display:flex;gap:1rem;align-items:center}.auditpro-nav a,.auditpro-nav button{color:#fff;background:none;border:0;font:inherit;cursor:pointer;text-decoration:underline}.auditpro-inline-form{display:inline;margin:0}.auditpro-card{background:var(--auditpro-surface);border:1px solid var(--auditpro-border);border-radius:6px;padding:1.5rem;max-width:560px}.auditpro-card form div{margin-bottom:.75rem}.auditpro-card label{display:block;font-weight:600}.auditpro-card input,.auditpro-card textarea{width:100%;padding:.5rem;border:1px solid var(--auditpro-border);border-radius:4px}.btn-primary{background:var(--auditpro-secondary);color:#fff;border:0;padding:.6rem 1.2rem;border-radius:4px;cursor:pointer}.errorlist{color:#9b1c1c;list-style:none;padding:0}.auditpro-messages{list-style:none;padding:0}.auditpro-messages li{padding:.6rem 1rem;border:1px solid var(--auditpro-border);background:#fff;margin-bottom:.5rem}.helptext{font-size:.85rem}
