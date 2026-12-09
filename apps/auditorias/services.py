@@ -174,9 +174,37 @@ def cerrar_auditoria(auditoria: Auditoria, usuario) -> Auditoria:
     if auditoria.estado != Auditoria.Estado.REVISION:
         raise ValidationError("Solo se puede finalizar una auditoría que esté en estado de revisión.")
 
-    activos = auditoria.objetivos_seleccionados.filter(estado=ObjetivoAuditoria.Estado.ACTIVO)
-    if not activos.exists():
+    activos = list(
+        auditoria.objetivos_seleccionados.filter(estado=ObjetivoAuditoria.Estado.ACTIVO)
+    )
+    if not activos:
         raise ValidationError("No se puede finalizar una auditoría sin objetivos seleccionados activos.")
+
+    from apps.evaluaciones.models import CriterioAuditoria, Evaluacion, Respuesta
+
+    for obj_aud in activos:
+        evaluacion = Evaluacion.objects.filter(objetivo_auditoria=obj_aud).first()
+        if evaluacion is None or evaluacion.estado != Evaluacion.Estado.FINAL:
+            raise ValidationError(
+                f"No se puede cerrar la auditoría: la evaluación de {obj_aud.codigo_snapshot} no está finalizada."
+            )
+        obligatorios_pendientes = CriterioAuditoria.objects.filter(
+            objetivo_auditoria=obj_aud,
+            activo=True,
+            obligatorio=True,
+        ).exclude(
+            respuestas__evaluacion=evaluacion,
+            respuestas__estado__in=[
+                Respuesta.Estado.CUMPLE,
+                Respuesta.Estado.PARCIAL,
+                Respuesta.Estado.NO_CUMPLE,
+                Respuesta.Estado.NO_APLICA,
+            ],
+        )
+        if obligatorios_pendientes.exists():
+            raise ValidationError(
+                f"No se puede cerrar la auditoría: {obj_aud.codigo_snapshot} tiene criterios obligatorios pendientes."
+            )
 
     estado_anterior = auditoria.estado
     auditoria.estado = Auditoria.Estado.FINALIZADA
@@ -303,6 +331,10 @@ def seleccionar_objetivo(
     seleccion.full_clean()
     seleccion.save()
 
+    from apps.evaluaciones.services import inicializar_evaluacion_objetivo
+
+    inicializar_evaluacion_objetivo(seleccion)
+
     detalle = {
         "codigo_auditoria": auditoria.codigo,
         "objetivo": seleccion.codigo_snapshot,
@@ -331,6 +363,22 @@ def quitar_objetivo(
 
     codigo_obj = objetivo_auditoria.codigo_snapshot
     if auditoria.estado == Auditoria.Estado.PLANIFICACION:
+        from apps.evaluaciones.models import CriterioAuditoria, Evaluacion, Respuesta
+
+        evaluacion = Evaluacion.objects.filter(objetivo_auditoria=objetivo_auditoria).first()
+        if evaluacion is not None:
+            tiene_respuestas = evaluacion.respuestas.exclude(
+                estado=Respuesta.Estado.PENDIENTE
+            ).exists()
+            tiene_evidencias = evaluacion.evidencias.exists()
+            if tiene_respuestas or tiene_evidencias:
+                raise ValidationError(
+                    "No se puede retirar el objetivo porque ya tiene respuestas o evidencias registradas."
+                )
+            evaluacion.respuestas.all().delete()
+            evaluacion.delete()
+        CriterioAuditoria.objects.filter(objetivo_auditoria=objetivo_auditoria).delete()
+
         pk_obj = objetivo_auditoria.pk
         objetivo_auditoria.delete()
         historial.registrar_historial(
