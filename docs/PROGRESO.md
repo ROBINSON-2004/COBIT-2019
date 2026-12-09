@@ -120,3 +120,6 @@ Dos pruebas asumían que una ruta inexistente devolvería `302` para anónimos (
 - `.gitignore` ampliado: claves y certificados (`*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.crt`…), bases de datos y respaldos (`*.sqlite3`, `*.sql`, `*.dump`, `*.bak`, `*.tar*`, `*.zip`), `private_storage/` y carpetas raíz de evidencias, informes y firmas (ancladas con `/` para no afectar `apps/evidencias`).
 - Identidad de autor configurada solo en este repositorio: `ROBINSON-2004` con el correo `noreply` de GitHub (ID público 220284001).
 - Pruebas previas al commit: `Ran 40 tests in 5.221s — OK`.
+
+### Publicación
+- **Pendiente (bloqueo de acceso):** git push -u origin develop falló con `Repository not found`. Los commits están solo en el repositorio local (main y develop). No se usó --force ni se modificó nada en el remoto.
