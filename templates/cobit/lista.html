@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Catálogo COBIT 2019 · AUDITPRO{% endblock %}
+{% block content %}
+<h1>Catálogo COBIT 2019</h1>
+<p>
+    <a class="btn-primary" href="{% url 'cobit:importar' %}">Importar contenido autorizado (JSON / CSV)</a>
+</p>
+{% if total_pendientes %}
+<p class="auditpro-vacio">
+    <strong>Aviso de contenido:</strong> {{ total_pendientes }} objetivo(s) mantienen únicamente identificadores estructurales pendientes de importación desde material autorizado y verificado.
+</p>
+{% endif %}
+
+<h2>Dominios COBIT 2019</h2>
+{% if dominios %}
+<table class="auditpro-tabla">
+    <thead><tr><th>Código</th><th>Dominio</th><th>Objetivos</th><th>Pendientes de fuente</th></tr></thead>
+    <tbody>
+    {% for d in dominios %}
+        <tr>
+            <td><a href="?dominio={{ d.codigo }}"><strong>{{ d.codigo }}</strong></a></td>
+            <td>{{ d.nombre }}</td>
+            <td>{{ d.total_objetivos }}</td>
+            <td>{% if d.pendientes %}Pendiente ({{ d.pendientes }}){% else %}Autorizado{% endif %}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="auditpro-vacio">El catálogo estructural aún no ha sido inicializado. Ejecute <code>python manage.py seed_cobit</code>.</p>
+{% endif %}
+
+<h2>Objetivos de gobierno y gestión</h2>
+<form method="get" class="auditpro-filtros" role="search">
+    <input type="search" name="q" value="{{ q }}" placeholder="Código, nombre o descripción" aria-label="Buscar">
+    <select name="dominio" aria-label="Dominio">
+        <option value="">Todos los dominios</option>
+        {% for d in dominios %}
+            <option value="{{ d.codigo }}" {% if dominio_sel == d.codigo %}selected{% endif %}>{{ d.codigo }} — {{ d.nombre }}</option>
+        {% endfor %}
+    </select>
+    <select name="autorizacion" aria-label="Estado de autorización">
+        <option value="">Todos los estados</option>
+        <option value="autorizados" {% if autorizacion == "autorizados" %}selected{% endif %}>Autorizados</option>
+        <option value="pendientes" {% if autorizacion == "pendientes" %}selected{% endif %}>Pendientes de fuente</option>
+    </select>
+    <button type="submit" class="btn-primary">Filtrar</button>
+    {% if dominio_sel or q or autorizacion %}<a href="{% url 'cobit:lista' %}">Limpiar</a>{% endif %}
+</form>
+
+{% if objetivos %}
+<table class="auditpro-tabla">
+    <thead>
+        <tr>
+            <th>Código</th>
+            <th>Dominio</th>
+            <th>Nombre</th>
+            <th>Prácticas</th>
+            <th>Criterios activos</th>
+            <th>Estado de contenido</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for obj in objetivos %}
+        <tr>
+            <td><a href="{% url 'cobit:objetivo_detalle' obj.codigo %}"><strong>{{ obj.codigo }}</strong></a></td>
+            <td>{{ obj.dominio.codigo }}</td>
+            <td>{{ obj.nombre }}</td>
+            <td>{{ obj.total_practicas }}</td>
+            <td>{{ obj.total_criterios }}</td>
+            <td>{% if obj.pendiente_autorizacion %}Pendiente de fuente autorizada{% else %}Autorizado ({{ obj.version|default:"sin versión" }}){% endif %}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="auditpro-vacio">No se encontraron objetivos COBIT con los filtros seleccionados.</p>
+{% endif %}
+{% endblock %}

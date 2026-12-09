@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Importar catálogo COBIT · AUDITPRO{% endblock %}
+{% block content %}
+<p><a href="{% url 'cobit:lista' %}">&larr; Volver al catálogo COBIT</a></p>
+<h1>Importar contenido autorizado COBIT 2019</h1>
+<p>
+    La importación es atómica y valida códigos, fuente, versión y fecha antes de guardar.
+    Utilice únicamente material autorizado y verificado.
+</p>
+<div class="auditpro-card">
+    <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        {{ form.as_div }}
+        <button type="submit" class="btn-primary">Importar archivo</button>
+        <a href="{% url 'cobit:lista' %}">Cancelar</a>
+    </form>
+</div>
+{% endblock %}

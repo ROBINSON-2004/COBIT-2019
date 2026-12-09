@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ objetivo.codigo }} · Catálogo COBIT · AUDITPRO{% endblock %}
+{% block content %}
+<p><a href="{% url 'cobit:lista' %}">&larr; Volver al catálogo COBIT</a></p>
+<h1>{{ objetivo.codigo }} — {{ objetivo.nombre }}</h1>
+
+<div class="auditpro-card">
+    <dl>
+        <dt>Dominio</dt><dd>{{ objetivo.dominio }}</dd>
+        <dt>Estado del contenido oficial</dt>
+        <dd>{% if objetivo.pendiente_autorizacion %}<strong>Pendiente de fuente autorizada</strong>{% else %}Autorizado{% endif %}</dd>
+        <dt>Descripción</dt><dd>{{ objetivo.descripcion|default:"—" }}</dd>
+        <dt>Fuente</dt><dd>{{ objetivo.fuente|default:"—" }}</dd>
+        <dt>Versión / Fecha de fuente</dt><dd>{{ objetivo.version|default:"—" }} / {{ objetivo.fecha_fuente|default:"—" }}</dd>
+    </dl>
+</div>
+
+<h2>Prácticas autorizadas</h2>
+{% if practicas %}
+<table class="auditpro-tabla">
+    <thead><tr><th>Código</th><th>Nombre</th><th>Descripción</th><th>Fuente / Versión</th></tr></thead>
+    <tbody>
+    {% for p in practicas %}
+        <tr>
+            <td><strong>{{ p.codigo }}</strong></td>
+            <td>{{ p.nombre }}</td>
+            <td>{{ p.descripcion|default:"—" }}</td>
+            <td>{{ p.fuente|default:"—" }}{% if p.version %} ({{ p.version }}){% endif %}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="auditpro-vacio">No hay prácticas autorizadas cargadas para {{ objetivo.codigo }}. Puede importarlas desde <a href="{% url 'cobit:importar' %}">Importar contenido autorizado</a>.</p>
+{% endif %}
+
+<h2>Criterios de evaluación</h2>
+<p><a class="btn-primary" href="{% url 'cobit:criterio_crear' objetivo.codigo %}">Nuevo criterio</a></p>
+{% if criterios %}
+<table class="auditpro-tabla">
+    <thead><tr><th>Pregunta</th><th>Práctica</th><th>Origen</th><th>Obligatorio</th><th>Estado</th><th>Acciones</th></tr></thead>
+    <tbody>
+    {% for c in criterios %}
+        <tr>
+            <td>{{ c.pregunta }}{% if c.descripcion %}<br><small>{{ c.descripcion }}</small>{% endif %}</td>
+            <td>{% if c.practica %}{{ c.practica.codigo }}{% else %}General{% endif %}</td>
+            <td>{{ c.get_origen_display }}</td>
+            <td>{% if c.obligatorio %}Sí{% else %}No{% endif %}</td>
+            <td>{% if c.activo %}Activo{% else %}Inactivo{% endif %}</td>
+            <td>
+                <a href="{% url 'cobit:criterio_editar' c.pk %}">Editar</a>
+                <form method="post" action="{% url 'cobit:criterio_estado' c.pk %}" class="auditpro-inline-form">
+                    {% csrf_token %}
+                    <button type="submit">{% if c.activo %}Desactivar{% else %}Reactivar{% endif %}</button>
+                </form>
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="auditpro-vacio">Aún no existen criterios de evaluación para {{ objetivo.codigo }}.</p>
+{% endif %}
+{% endblock %}
