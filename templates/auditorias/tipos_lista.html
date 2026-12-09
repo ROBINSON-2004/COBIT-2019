@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Tipos de auditoría · AUDITPRO{% endblock %}
+{% block content %}
+<h1>Tipos de auditoría</h1>
+<p><a class="btn-primary" href="{% url 'auditorias:tipos_crear' %}">Nuevo tipo</a></p>
+<form method="get" class="auditpro-filtros" role="search">
+    <input type="search" name="q" value="{{ q }}" placeholder="Buscar por nombre" aria-label="Buscar">
+    <select name="estado" aria-label="Estado">
+        <option value="">Todos</option>
+        <option value="activos" {% if estado == "activos" %}selected{% endif %}>Activos</option>
+        <option value="inactivos" {% if estado == "inactivos" %}selected{% endif %}>Inactivos</option>
+    </select>
+    <button type="submit" class="btn-primary">Filtrar</button>
+</form>
+{% if tipos %}
+<table class="auditpro-tabla">
+    <thead><tr><th>Nombre</th><th>Descripción</th><th>Estado</th><th></th></tr></thead>
+    <tbody>
+    {% for t in tipos %}
+        <tr>
+            <td>{{ t.nombre }}</td>
+            <td>{{ t.descripcion|default:"—" }}</td>
+            <td>{% if t.activo %}Activo{% else %}Inactivo{% endif %}</td>
+            <td>
+                <a href="{% url 'auditorias:tipos_editar' t.pk %}">Editar</a>
+                <form method="post" action="{% url 'auditorias:tipos_estado' t.pk %}" class="auditpro-inline-form">{% csrf_token %}
+                    <button type="submit">{% if t.activo %}Desactivar{% else %}Reactivar{% endif %}</button>
+                </form>
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="auditpro-vacio">No se encontraron tipos de auditoría.</p>
+{% endif %}
+{% endblock %}
